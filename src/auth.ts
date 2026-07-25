@@ -4,7 +4,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter"
 import prisma from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, signIn, signOut, auth, update } = NextAuth({
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
   pages: {
@@ -50,12 +50,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id
         token.role = (user as any).role
         token.username = (user as any).username
         token.image = (user as any).image
+      }
+      
+      if (trigger === "update" && session) {
+        const updateData = session.user || session;
+        if (updateData.name) token.name = updateData.name;
+        if (updateData.username) token.username = updateData.username;
+        if (updateData.image !== undefined) token.image = updateData.image;
       }
       
       // If username is missing (e.g. older logged in session), fetch and generate from DB

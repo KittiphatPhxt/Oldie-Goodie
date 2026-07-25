@@ -4,26 +4,15 @@ import { ChevronRight } from 'lucide-react';
 import ProductCard from '@/components/product/ProductCard';
 import BannerSlideshow from '@/components/home/BannerSlideshow';
 import { getTranslations } from 'next-intl/server';
+import prisma from '@/lib/prisma';
 
 export default async function Home() {
   const tHome = await getTranslations('Home');
   const tCat = await getTranslations('Categories');
-  const tMock = await getTranslations('MockProducts');
-
-  const MOCK_PRODUCTS = [
-    { id: '1', name: tMock('prod1'), price: 450, originalPrice: 600, imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80', soldCount: 120, discountBadge: '-25%', isAd: true },
-    { id: '2', name: tMock('prod2'), price: 890, originalPrice: 1200, imageUrl: 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=800&q=80', soldCount: 340 },
-    { id: '3', name: tMock('prod3'), price: 650, imageUrl: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800&q=80', soldCount: 89, isAd: false },
-    { id: '4', name: tMock('prod4'), price: 1500, originalPrice: 2000, imageUrl: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=80', soldCount: 45, discountBadge: '-25%' },
-    { id: '5', name: tMock('prod5'), price: 200, imageUrl: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800&q=80', soldCount: 1200 },
-    { id: '6', name: tMock('prod6'), price: 790, originalPrice: 990, imageUrl: 'https://images.unsplash.com/photo-1503342394128-c104d54dba01?w=800&q=80', soldCount: 12 },
-    { id: '7', name: tMock('prod7'), price: 590, imageUrl: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800&q=80', soldCount: 430 },
-    { id: '8', name: tMock('prod8'), price: 290, imageUrl: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80', soldCount: 560, discountBadge: '-10%' },
-    { id: '9', name: tMock('prod9'), price: 1100, originalPrice: 1500, imageUrl: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=80', soldCount: 88 },
-    { id: '10', name: tMock('prod10'), price: 350, imageUrl: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800&q=80', soldCount: 210 },
-    { id: '11', name: tMock('prod11'), price: 690, originalPrice: 890, imageUrl: 'https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?w=800&q=80', soldCount: 150, discountBadge: '-20%', isAd: true },
-    { id: '12', name: tMock('prod12'), price: 390, imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80', soldCount: 300 }
-  ];
+  const products = await prisma.product.findMany({
+    take: 12,
+    orderBy: { createdAt: 'desc' }
+  });
 
   const CATEGORIES = [
     { name: tCat('tshirts'), icon: '👕', link: '/search?category=tshirts' },
@@ -95,8 +84,18 @@ export default async function Home() {
 
         {/* Dense Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 md:gap-3 mt-4">
-          {MOCK_PRODUCTS.map((product) => (
-            <ProductCard key={product.id} {...product} />
+          {products.map((product) => (
+            <ProductCard 
+              key={product.id} 
+              id={product.id}
+              name={product.name}
+              price={product.price}
+              originalPrice={product.originalPrice || undefined}
+              imageUrl={product.imageUrl || ''}
+              soldCount={product.soldCount}
+              discountBadge={product.discountBadge || undefined}
+              isAd={product.isAd}
+            />
           ))}
         </div>
 

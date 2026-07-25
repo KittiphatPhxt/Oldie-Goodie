@@ -1,8 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Camera, Mail, Phone, User, CheckCircle2, Plus, Edit2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { updateProfile } from '@/app/actions/profile';
+import { uploadProfileImage } from '@/app/actions/upload';
+import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 
 interface ProfileClientProps {
   user?: {
@@ -13,6 +17,9 @@ interface ProfileClientProps {
 }
 
 export default function ProfileClient({ user }: ProfileClientProps) {
+  const router = useRouter();
+  const { update: updateSession } = useSession();
+  
   const defaultUsername = user?.username || user?.name?.toLowerCase().replace(/\s+/g, '') || 'Oldie_user00000';
   
   const [username, setUsername] = useState(defaultUsername);
@@ -20,16 +27,67 @@ export default function ProfileClient({ user }: ProfileClientProps) {
   const [phone, setPhone] = useState('');
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(user?.image || '');
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error('File size must be less than 4 MB');
+      return;
+    }
+
+    setIsUploadingPhoto(true);
+    
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      
+      const res = await uploadProfileImage(formData);
+      
+      if (res.success && res.url) {
+        setAvatarUrl(res.url);
+        toast.success('Profile photo uploaded! Don\'t forget to Save Changes.');
+      } else {
+        toast.error(res.error || 'Failed to upload photo');
+      }
+    } catch (error: any) {
+      console.error(error);
+      toast.error(`Error: ${error.message || 'An error occurred during upload'}`);
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    setTimeout(() => {
+    try {
+      const res = await updateProfile({
+        name: fullName,
+        username,
+        phone,
+        image: avatarUrl
+      });
+      
+      if (res.success) {
+        await updateSession({ user: { name: fullName, username, image: avatarUrl } });
+        toast.success('Profile updated successfully!');
+        setIsEditingPhone(false);
+        router.refresh(); // Force page update to reflect new data everywhere
+      } else {
+        toast.error(res.error || 'Failed to update profile');
+      }
+    } catch (error) {
+      toast.error('An error occurred');
+    } finally {
       setIsLoading(false);
-      toast.success('Profile updated successfully!');
-      setIsEditingPhone(false);
-    }, 600);
+    }
   };
 
   return (
@@ -203,32 +261,47 @@ export default function ProfileClient({ user }: ProfileClientProps) {
           <div className="relative group mb-6">
             <div className="w-36 h-36 rounded-full bg-gradient-to-tr from-brand-blue-600 to-cyan-400 p-1 shadow-lg">
               <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden relative">
-                {user?.image ? (
-                  <img src={user.image} alt="Avatar" className="w-full h-full object-cover" />
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Avatar" className={`w-full h-full object-cover ${isUploadingPhoto ? 'opacity-50' : 'opacity-100'} transition-opacity`} />
                 ) : (
-                  <span className="text-6xl text-brand-blue-600 font-black">{fullName?.charAt(0) || user?.name?.charAt(0) || 'U'}</span>
+                  <span className={`text-6xl text-brand-blue-600 font-black ${isUploadingPhoto ? 'opacity-50' : 'opacity-100'}`}>{fullName?.charAt(0) || user?.name?.charAt(0) || 'U'}</span>
+                )}
+                {isUploadingPhoto && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/10">
+                    <div className="w-6 h-6 border-2 border-brand-blue-600 border-t-transparent rounded-full animate-spin" />
+                  </div>
                 )}
               </div>
             </div>
             
             <button 
-              onClick={() => toast.info('Photo upload will be enabled once Cloudinary storage is configured.')}
-              className="absolute bottom-1 right-1 w-10 h-10 bg-brand-blue-600 hover:bg-brand-blue-700 text-white rounded-full flex items-center justify-center shadow-md border-2 border-white transition-transform transform group-hover:scale-110 cursor-pointer"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploadingPhoto}
+              className="absolute bottom-1 right-1 w-10 h-10 bg-brand-blue-600 hover:bg-brand-blue-700 text-white rounded-full flex items-center justify-center shadow-md border-2 border-white transition-transform transform group-hover:scale-110 cursor-pointer disabled:opacity-50 disabled:transform-none"
             >
               <Camera className="w-5 h-5" />
             </button>
           </div>
 
           <button 
-            onClick={() => toast.info('Photo upload will be enabled once Cloudinary storage is configured.')}
-            className="w-full bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm shadow-2xs transition-all mb-4 cursor-pointer"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploadingPhoto}
+            className="w-full bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm shadow-2xs transition-all mb-4 cursor-pointer disabled:opacity-50"
           >
-            Upload New Photo
+            {isUploadingPhoto ? 'Uploading...' : 'Upload New Photo'}
           </button>
+          
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileChange} 
+            className="hidden" 
+            accept="image/jpeg, image/png, image/gif" 
+          />
           
           <div className="text-center space-y-1">
             <p className="text-xs font-medium text-slate-500">Allowed JPG, GIF or PNG</p>
-            <p className="text-[11px] text-slate-400">Maximum file size 1 MB</p>
+            <p className="text-[11px] text-slate-400">Maximum file size 4 MB</p>
           </div>
         </div>
 

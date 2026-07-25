@@ -5,39 +5,9 @@ import { Bell, ShoppingBag, Tag, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-const MOCK_NOTIFICATIONS = [
-  {
-    id: 1,
-    type: 'promo',
-    icon: <Tag className="w-5 h-5 text-amber-500" />,
-    title: '🔥 โปรโมชั่นจัดหนัก โค้ดส่งฟรีมาแล้ว!',
-    desc: 'รีบเก็บโค้ดส่งฟรี ประจำเดือนนี้ ใช้ได้ถึงเที่ยงคืนวันนี้เท่านั้น ช้อปเลย!',
-    time: '2 ชั่วโมงที่แล้ว',
-    unread: true
-  },
-  {
-    id: 2,
-    type: 'order',
-    icon: <ShoppingBag className="w-5 h-5 text-emerald-500" />,
-    title: '📦 พัสดุของท่านถูกจัดส่งแล้ว',
-    desc: 'คำสั่งซื้อ #ORD-202607-001 ของท่านได้รับการจัดส่งแล้ว หมายเลขพัสดุ: TH123456789',
-    time: 'เมื่อวาน',
-    unread: false
-  },
-  {
-    id: 3,
-    type: 'system',
-    icon: <Info className="w-5 h-5 text-brand-blue-500" />,
-    title: '✨ ยินดีต้อนรับสู่ Oldie Goodie',
-    desc: 'ขอบคุณที่ร่วมเป็นส่วนหนึ่งของคอมมูนิตี้คนรักวินเทจ เริ่มต้นการช้อปปิ้งของคุณได้เลย',
-    time: '3 วันที่แล้ว',
-    unread: false
-  }
-];
-
 export default function NotificationsPage() {
   const t = useTranslations('Navbar');
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<any[]>([]);
 
   const markAllAsRead = () => {
     setNotifications(notifications.map(n => ({ ...n, unread: false })));

@@ -1,15 +1,25 @@
 import ProductCard from '@/components/product/ProductCard';
 import { Filter } from 'lucide-react';
+import prisma from '@/lib/prisma';
 
-export default function SearchPage() {
-  const MOCK_PRODUCTS = [
-    { id: '1', name: 'Vintage 90s Band T-Shirt Black', price: 450, originalPrice: 600, imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80', soldCount: 120, discountBadge: '-25%', isAd: true },
-    { id: '2', name: 'Classic Denim Jacket Blue Fade', price: 890, originalPrice: 1200, imageUrl: 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=800&q=80', soldCount: 340 },
-    { id: '3', name: 'Oversized Knit Sweater Beige', price: 650, imageUrl: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800&q=80', soldCount: 89, isAd: false },
-    { id: '4', name: 'Retro Leather Biker Jacket', price: 1500, originalPrice: 2000, imageUrl: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=80', soldCount: 45, discountBadge: '-25%' },
-    { id: '5', name: 'Minimalist White Cotton T-Shirt', price: 200, imageUrl: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800&q=80', soldCount: 1200 },
-    { id: '6', name: 'Vintage 80s Windbreaker Neon', price: 790, originalPrice: 990, imageUrl: 'https://images.unsplash.com/photo-1503342394128-c104d54dba01?w=800&q=80', soldCount: 12 },
-  ];
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; category?: string }>;
+}) {
+  const resolvedParams = await searchParams;
+  const query = resolvedParams.q || '';
+  
+  // Build Prisma where clause
+  const where: any = {};
+  if (query) {
+    where.name = { contains: query };
+  }
+  
+  const products = await prisma.product.findMany({
+    where,
+    orderBy: { createdAt: 'desc' }
+  });
 
   return (
     <div className="bg-slate-50 min-h-screen pb-12 pt-6">
@@ -70,7 +80,11 @@ export default function SearchPage() {
           <main className="flex-1">
             <div className="bg-white p-3 mb-4 rounded-sm shadow-sm flex items-center justify-between text-sm">
               <div className="text-slate-600">
-                Search result for <span className="font-semibold text-brand-blue-600">"vintage"</span>
+                {query ? (
+                  <>Search result for <span className="font-semibold text-brand-blue-600">"{query}"</span></>
+                ) : (
+                  <>All Products</>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-slate-500">Sort by</span>
@@ -84,9 +98,23 @@ export default function SearchPage() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 md:gap-3">
-              {MOCK_PRODUCTS.map(product => (
-                <ProductCard key={product.id} {...product} />
-              ))}
+              {products.length > 0 ? products.map(product => (
+                <ProductCard 
+                  key={product.id} 
+                  id={product.id}
+                  name={product.name}
+                  price={product.price}
+                  originalPrice={product.originalPrice || undefined}
+                  imageUrl={product.imageUrl || ''}
+                  soldCount={product.soldCount}
+                  discountBadge={product.discountBadge || undefined}
+                  isAd={product.isAd}
+                />
+              )) : (
+                <div className="col-span-full text-center py-12 text-slate-500">
+                  No products found.
+                </div>
+              )}
             </div>
 
             <div className="mt-8 flex justify-center">

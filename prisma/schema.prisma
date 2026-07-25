@@ -26,6 +26,7 @@ model User {
   addresses       Address[]
   cartItems       CartItem[]
   reviews         Review[]
+  notifications   Notification[]
 }
 
 model Address {
@@ -136,4 +137,16 @@ model Review {
   comment   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // 'promotion', 'order', 'system'
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
 }

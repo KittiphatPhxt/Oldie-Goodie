@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
       }
     ],
   },
+  serverExternalPackages: [],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '4mb'
+    }
+  }
 };
 
 export default withNextIntl(nextConfig);

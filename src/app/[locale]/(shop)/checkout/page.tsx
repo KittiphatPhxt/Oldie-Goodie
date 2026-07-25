@@ -3,26 +3,7 @@ import Image from 'next/image';
 import { MapPin, CreditCard, Receipt } from 'lucide-react';
 
 export default function CheckoutPage() {
-  const MOCK_ITEMS = [
-    {
-      id: '1',
-      name: 'Vintage 90s Band T-Shirt Black',
-      price: 450,
-      size: 'L',
-      color: 'Black',
-      quantity: 1,
-      imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80',
-    },
-    {
-      id: '2',
-      name: 'Classic Denim Jacket Blue Fade',
-      price: 890,
-      size: 'XL',
-      color: 'Blue Fade',
-      quantity: 1,
-      imageUrl: 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=800&q=80',
-    }
-  ];
+  const CHECKOUT_ITEMS: any[] = [];
 
   return (
     <div className="bg-slate-50 min-h-screen pb-12 pt-6">
@@ -68,7 +49,7 @@ export default function CheckoutPage() {
               </div>
 
               <div className="space-y-4">
-                {MOCK_ITEMS.map((item) => (
+                {CHECKOUT_ITEMS.length > 0 ? CHECKOUT_ITEMS.map((item) => (
                   <div key={item.id} className="flex flex-col md:flex-row items-center gap-4 text-sm">
                     <div className="flex-1 flex items-center gap-4 w-full">
                       <div className="w-16 h-16 relative rounded-sm overflow-hidden bg-slate-100 shrink-0">
@@ -93,7 +74,11 @@ export default function CheckoutPage() {
                       ฿{item.price * item.quantity}
                     </div>
                   </div>
-                ))}
+                )) : (
+                  <div className="text-center py-6 text-slate-500 text-sm">
+                    No items in checkout.
+                  </div>
+                )}
               </div>
               
               {/* Shipping Option */}
@@ -162,15 +147,15 @@ export default function CheckoutPage() {
               <div className="space-y-4 text-sm mb-6">
                 <div className="flex justify-between text-slate-600">
                   <span>Merchandise Subtotal:</span>
-                  <span>฿1,340</span>
+                  <span>฿0</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>Shipping Total:</span>
-                  <span>฿45</span>
+                  <span>฿0</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>Total Payment:</span>
-                  <span className="font-bold text-2xl text-brand-blue-600">฿1,385</span>
+                  <span className="font-bold text-2xl text-brand-blue-600">฿0</span>
                 </div>
               </div>
 

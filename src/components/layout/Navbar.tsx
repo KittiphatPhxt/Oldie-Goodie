@@ -3,13 +3,25 @@ import { ShoppingCart, Search, Bell, HelpCircle } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import LanguageSwitcher from './LanguageSwitcher';
 import { auth } from '@/auth';
+import prisma from '@/lib/prisma';
 import UserDropdown from './UserDropdown';
 import NotificationDropdown from './NotificationDropdown';
 import MobileMenu from './MobileMenu';
 
 export default async function Navbar() {
   const session = await auth();
-  const user = session?.user;
+  let user = session?.user as any;
+
+  if (user?.id) {
+    const dbUser = await prisma.user.findUnique({ 
+      where: { id: user.id },
+      select: { name: true, email: true, username: true, image: true, role: true }
+    });
+    if (dbUser) {
+      user = { ...user, ...dbUser };
+    }
+  }
+
   const t = await getTranslations('Navbar');
 
   return (

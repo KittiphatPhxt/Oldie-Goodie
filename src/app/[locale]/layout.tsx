@@ -3,9 +3,11 @@ import { Outfit } from "next/font/google";
 import "../globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import CookieBanner from "@/components/layout/CookieBanner";
 import { Toaster } from 'sonner';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
+import { SessionProvider } from 'next-auth/react';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 
@@ -40,12 +42,15 @@ export default async function RootLayout({
     <html lang={locale} className={`${font.variable} font-sans`}>
       <body className="antialiased bg-slate-50 text-slate-900 min-h-screen flex flex-col">
         <NextIntlClientProvider messages={messages}>
-          <Navbar />
-          <main className="flex-1 flex flex-col">
-            {children}
-          </main>
-          <Footer />
-          <Toaster position="top-center" richColors />
+          <SessionProvider>
+            <Navbar />
+            <main className="flex-1 flex flex-col">
+              {children}
+            </main>
+            <Footer />
+            <CookieBanner />
+            <Toaster position="top-center" richColors />
+          </SessionProvider>
         </NextIntlClientProvider>
       </body>
     </html>

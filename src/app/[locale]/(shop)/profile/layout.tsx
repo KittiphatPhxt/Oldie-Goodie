@@ -2,10 +2,21 @@ import Link from 'next/link';
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { User, MapPin, ShoppingBag, ShieldCheck, Bell, ChevronRight } from 'lucide-react';
+import prisma from '@/lib/prisma';
 
 export default async function ProfileLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
-  if (!session?.user) {
+  if (!session?.user?.id) {
+    redirect('/sign-in');
+  }
+
+  // Fetch latest user data from DB to ensure it's always up to date
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { name: true, email: true, username: true, image: true, role: true }
+  });
+
+  if (!dbUser) {
     redirect('/sign-in');
   }
 
@@ -20,12 +31,16 @@ export default async function ProfileLayout({ children }: { children: React.Reac
             
             {/* User Info Card */}
             <div className="flex items-center gap-4 p-5 bg-white rounded-2xl shadow-sm border border-slate-100">
-              <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-blue-600 to-cyan-400 flex items-center justify-center text-white font-extrabold text-xl shadow-md shrink-0">
-                {session.user.name?.charAt(0) || 'U'}
+              <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-blue-600 to-cyan-400 flex items-center justify-center text-white font-extrabold text-xl shadow-md shrink-0 overflow-hidden">
+                {dbUser.image ? (
+                  <img src={dbUser.image} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  dbUser.name?.charAt(0) || dbUser.email?.charAt(0).toUpperCase() || 'U'
+                )}
               </div>
               <div className="overflow-hidden">
-                <div className="font-bold text-slate-900 truncate text-base">{session.user.name}</div>
-                <div className="text-xs text-slate-500 truncate mb-1">{session.user.email}</div>
+                <div className="font-bold text-slate-900 truncate text-base">{dbUser.name || 'Member'}</div>
+                <div className="text-xs text-slate-500 truncate mb-1">{dbUser.email}</div>
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-brand-blue-50 text-brand-blue-600 px-2 py-0.5 rounded-full border border-brand-blue-100">
                   <ShieldCheck className="w-3 h-3" /> Verified Member
                 </span>
