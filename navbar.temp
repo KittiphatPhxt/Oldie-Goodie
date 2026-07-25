@@ -1,0 +1,103 @@
+import Link from 'next/link';
+import { ShoppingCart, Search, Menu, Bell, HelpCircle } from 'lucide-react';
+import { SignInButton, UserButton } from '@clerk/nextjs';
+import { auth } from '@clerk/nextjs/server';
+import { getTranslations } from 'next-intl/server';
+import LanguageSwitcher from './LanguageSwitcher';
+
+export default async function Navbar() {
+  const { userId } = await auth();
+  const t = await getTranslations('Navbar');
+
+  return (
+    <header className="w-full bg-brand-blue-500 text-white sticky top-0 z-50">
+      
+      {/* Top Mini Bar */}
+      <div className="hidden md:flex justify-between items-center container mx-auto px-4 h-8 text-[13px] font-medium text-brand-blue-50 border-b border-brand-blue-400/50">
+        <div className="flex gap-4">
+          <Link href="/seller" className="hover:text-white transition-colors">{t('seller_centre')}</Link>
+          <span className="border-l border-brand-blue-400/50"></span>
+          <Link href="/download" className="hover:text-white transition-colors">{t('download')}</Link>
+          <span className="border-l border-brand-blue-400/50"></span>
+          <span>{t('follow_us')}</span>
+        </div>
+        <div className="flex gap-4 items-center">
+          <LanguageSwitcher />
+          <span className="border-l border-brand-blue-400/50"></span>
+          <Link href="/notifications" className="hover:text-white transition-colors flex items-center gap-1">
+            <Bell className="w-4 h-4" /> {t('notifications')}
+          </Link>
+          <Link href="/help" className="hover:text-white transition-colors flex items-center gap-1">
+            <HelpCircle className="w-4 h-4" /> {t('help')}
+          </Link>
+          {userId ? (
+             <div className="ml-2"><UserButton /></div>
+          ) : (
+            <>
+               <span className="border-l border-brand-blue-400/50 mx-1"></span>
+               <SignInButton mode="modal">
+                 <button className="hover:text-white font-bold transition-colors">{t('signup')}</button>
+               </SignInButton>
+               <span className="border-l border-brand-blue-400/50 mx-1"></span>
+               <SignInButton mode="modal">
+                 <button className="hover:text-white font-bold transition-colors">{t('login')}</button>
+               </SignInButton>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Main Bar */}
+      <div className="container mx-auto px-4 py-4 md:py-5 flex items-center gap-4 md:gap-8">
+        
+        {/* Mobile Menu & Logo */}
+        <div className="flex items-center gap-2 md:gap-4 shrink-0">
+          <button className="md:hidden p-1 text-white hover:bg-brand-blue-600 rounded">
+            <Menu className="w-6 h-6" />
+          </button>
+          <Link href="/" className="text-2xl md:text-3xl font-extrabold tracking-tighter text-white flex items-center gap-2">
+            Oldie<span className="text-brand-blue-100">Goodie</span>
+          </Link>
+        </div>
+
+        {/* Search Bar - Shopee Style */}
+        <div className="flex-1 flex flex-col hidden md:flex">
+          <div className="flex w-full bg-white rounded-sm overflow-hidden shadow-sm p-1">
+            <input 
+              type="text" 
+              placeholder={t('search_placeholder')}
+              className="flex-1 px-3 py-1.5 text-slate-800 text-sm outline-none"
+            />
+            <button className="bg-brand-blue-600 text-white px-6 py-1.5 rounded-sm hover:bg-brand-blue-700 transition-colors">
+              <Search className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Cart Icon */}
+        <div className="shrink-0 flex items-center pr-2">
+          <Link href="/cart" className="relative p-2 text-white hover:text-brand-blue-100 transition-colors group">
+            <ShoppingCart className="w-7 h-7 md:w-8 md:h-8 group-hover:scale-110 transition-transform" />
+            <span className="absolute top-0 right-0 w-5 h-5 bg-orange-500 border-2 border-brand-blue-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              3
+            </span>
+          </Link>
+          {/* Mobile User/Login (only visible on mobile) */}
+          <div className="md:hidden ml-2 flex items-center">
+             <LanguageSwitcher />
+             {userId ? (
+               <div className="ml-2"><UserButton /></div>
+             ) : (
+               <SignInButton mode="modal">
+                 <button className="text-sm font-medium border border-white px-3 py-1 ml-2 rounded hover:bg-white hover:text-brand-blue-500 transition-colors">
+                   Login
+                 </button>
+               </SignInButton>
+             )}
+          </div>
+        </div>
+
+      </div>
+    </header>
+  );
+}

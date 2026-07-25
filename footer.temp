@@ -1,0 +1,74 @@
+import Link from 'next/link';
+
+export default function Footer() {
+  return (
+    <footer className="bg-brand-blue-50 dark:bg-slate-900 border-t border-brand-blue-100 dark:border-slate-800 pt-16 pb-8">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+          
+          {/* Brand Info */}
+          <div className="md:col-span-1">
+            <Link href="/" className="text-2xl font-bold tracking-tighter text-brand-blue-600 dark:text-brand-blue-500 mb-4 block">
+              Oldie Goodie
+            </Link>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+              Premium second-hand clothing store. Discover unique vintage pieces and sustainable fashion with style.
+            </p>
+          </div>
+
+          {/* Quick Links */}
+          <div>
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Shop</h3>
+            <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-400">
+              <li><Link href="/products" className="hover:text-brand-blue-600 transition-colors">All Products</Link></li>
+              <li><Link href="/categories/vintage" className="hover:text-brand-blue-600 transition-colors">Vintage</Link></li>
+              <li><Link href="/categories/streetwear" className="hover:text-brand-blue-600 transition-colors">Streetwear</Link></li>
+              <li><Link href="/categories/accessories" className="hover:text-brand-blue-600 transition-colors">Accessories</Link></li>
+            </ul>
+          </div>
+
+          {/* Support */}
+          <div>
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Support</h3>
+            <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-400">
+              <li><Link href="/faq" className="hover:text-brand-blue-600 transition-colors">FAQ</Link></li>
+              <li><Link href="/shipping" className="hover:text-brand-blue-600 transition-colors">Shipping & Returns</Link></li>
+              <li><Link href="/size-guide" className="hover:text-brand-blue-600 transition-colors">Size Guide</Link></li>
+              <li><Link href="/contact" className="hover:text-brand-blue-600 transition-colors">Contact Us</Link></li>
+            </ul>
+          </div>
+
+          {/* Newsletter */}
+          <div>
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Stay in the loop</h3>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+              Get special offers, free giveaways, and once-in-a-lifetime deals.
+            </p>
+            <form className="flex gap-2">
+              <input 
+                type="email" 
+                placeholder="Enter your email" 
+                className="flex-1 px-4 py-2 text-sm rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-blue-500"
+              />
+              <button 
+                type="button" 
+                className="px-4 py-2 bg-brand-blue-600 text-white text-sm font-medium rounded-full hover:bg-brand-blue-700 transition-colors"
+              >
+                Subscribe
+              </button>
+            </form>
+          </div>
+
+        </div>
+
+        <div className="pt-8 border-t border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p>&copy; {new Date().getFullYear()} Oldie Goodie. All rights reserved.</p>
+          <div className="flex gap-4">
+            <Link href="/privacy" className="hover:text-slate-900 dark:hover:text-white transition-colors">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-slate-900 dark:hover:text-white transition-colors">Terms of Service</Link>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

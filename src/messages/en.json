@@ -1,0 +1,64 @@
+{
+  "Navbar": {
+    "seller_centre": "Seller Centre",
+    "download": "Download",
+    "follow_us": "Follow us on Social Media",
+    "notifications": "Notifications",
+    "help": "Help",
+    "signup": "Sign Up",
+    "login": "Login",
+    "search_placeholder": "Search for Vintage T-Shirts, Denim..."
+  },
+  "Categories": {
+    "title": "Categories",
+    "tshirts": "T-Shirts",
+    "sweaters": "Sweaters",
+    "jackets": "Jackets",
+    "vintage": "Vintage"
+  },
+  "Home": {
+    "sale_banner": "Mid-Year Sale - Up to 50% Off",
+    "free_shipping": "Free Shipping Min ฿99",
+    "new_drops": "New Vintage Drops",
+    "daily_discover": "Daily Discover",
+    "see_more": "See More"
+  },
+  "Product": {
+    "sold": "Sold",
+    "pieces": "pieces"
+  },
+  "Footer": {
+    "description": "Oldie Goodie - The premium destination for vintage fashion and second-hand clothing. We promote sustainable fashion while elevating your unique style.",
+    "about_us": "About Us",
+    "privacy_policy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "support": "Customer Support",
+    "faq": "Frequently Asked Questions (FAQ)",
+    "shipping_returns": "Shipping & Return Policy",
+    "size_guide": "Size Guide",
+    "contact": "Contact Information",
+    "contact_us": "Contact Us",
+    "address": "123 Sukhumvit Road, Khlong Toei Nuea, Watthana, Bangkok 10110",
+    "email": "Email: support@oldiegoodie.com",
+    "phone": "Phone: 02-XXX-XXXX",
+    "stay_in_loop": "Subscribe to Newsletter",
+    "newsletter_desc": "Register to receive news, promotions, and exclusive offers.",
+    "email_placeholder": "Please enter your email",
+    "subscribe": "Subscribe Now",
+    "rights_reserved": "All rights reserved."
+  },
+  "MockProducts": {
+    "prod1": "Vintage 90s Band T-Shirt Black",
+    "prod2": "Classic Denim Jacket Blue Fade",
+    "prod3": "Oversized Knit Sweater Beige",
+    "prod4": "Retro Leather Biker Jacket",
+    "prod5": "Minimalist White Cotton T-Shirt",
+    "prod6": "Vintage 80s Windbreaker Neon",
+    "prod7": "Heavyweight Hoodie Dark Grey",
+    "prod8": "Y2K Crop Top Graphic Print",
+    "prod9": "Classic College Varsity Jacket",
+    "prod10": "Vintage Striped Polo Shirt",
+    "prod11": "Fleece Winter Sweater Olive",
+    "prod12": "Streetwear Graphic Tee White"
+  }
+}

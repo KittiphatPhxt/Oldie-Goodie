@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 👕 Oldie Goodie 
 
-## Getting Started
+> **Premium Second-Hand Vintage Clothing Platform**
 
-First, run the development server:
+Oldie Goodie is a modern web application designed for vintage fashion enthusiasts. It provides a seamless e-commerce experience to discover, buy, and sell premium second-hand clothing, promoting sustainable fashion with style.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## ✨ Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Modern & Responsive UI**: Built with Next.js, Tailwind CSS, and Lucide Icons for a beautiful, premium user experience.
+- **Authentication**: Secure user login and registration system.
+- **E-Commerce Capabilities**: Shopping cart, product catalog, checkout, and order management.
+- **Seller Center**: Dedicated portal for users to easily list and sell their own vintage items.
+- **Notification System**: Interactive dropdown to keep users updated on orders and promotions.
+- **Help Center & Policies**: Comprehensive support pages including FAQs, Size Guide, Shipping & Returns, and Terms of Service.
+- **Internationalization (i18n)**: Multi-language support (TH / EN) for a broader audience.
+- **Dark Mode Support**: Beautifully crafted dark mode for comfortable nighttime browsing.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 🛠️ Tech Stack
 
-To learn more about Next.js, take a look at the following resources:
+- **Framework**: [Next.js 14](https://nextjs.org/) (App Router)
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
+- **Database ORM**: [Prisma](https://www.prisma.io/)
+- **Icons**: [Lucide React](https://lucide.dev/)
+- **Language**: TypeScript
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🚀 Getting Started
 
-## Deploy on Vercel
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/KPkittiphat/Oldie-Goodie.git
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+3. **Set up environment variables**
+   Create a `.env` file and configure your database connection and auth secrets.
+
+4. **Run database migrations**
+   ```bash
+   npx prisma db push
+   ```
+
+5. **Start the development server**
+   ```bash
+   npm run dev
+   ```
+
+Visit `http://localhost:3000` to view the application!
+
+---
+
+## 📝 Recent Updates
+- Completely redesigned the **Footer** for a more formal, trustworthy corporate appearance.
+- Added fully detailed policy pages (Privacy, Terms of Service, Shipping, FAQ).
+- Implemented an interactive **Notification Dropdown** in the mini-navbar.
+- Revamped the **Search Bar** UI for better contrast and a modern feel.
+- Created a **Social Media** landing page and a **Help Center**.
+- Improved Dark Mode styling across inputs and layout components.
