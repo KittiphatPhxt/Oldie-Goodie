@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
-import { Loader2, UploadCloud, MapPin, CreditCard, ChevronRight } from 'lucide-react';
+import { Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { createOrder } from '@/app/actions/checkout';
 import { uploadSlipImage } from '@/app/actions/upload';
@@ -49,7 +49,9 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
   const [paymentMethod, setPaymentMethod] = useState<'BANK_TRANSFER' | 'PROMPTPAY' | null>(null);
   const [slipFile, setSlipFile] = useState<File | null>(null);
   const [slipPreview, setSlipPreview] = useState<string | null>(null);
-  
+  const [showSlipSuccessPopup, setShowSlipSuccessPopup] = useState(false);
+  const [successOrderId, setSuccessOrderId] = useState<string | null>(null);
+  const [popupAmount, setPopupAmount] = useState(0);
   const [showQr, setShowQr] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const isQrActive = showQr && timeLeft > 0;
@@ -86,6 +88,7 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
     const file = e.target.files?.[0];
     if (file) {
       setSlipFile(file);
+      setSlipFile(file);
       setSlipPreview(URL.createObjectURL(file));
     }
   };
@@ -107,6 +110,7 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
 
     setLoading(true);
     try {
+      setPopupAmount(totalAmount);
       // 1. Upload Slip Image
       const formData = new FormData();
       formData.append('image', slipFile);
@@ -124,7 +128,8 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
       });
 
       if (res.success) {
-        router.push(`/checkout/success?orderId=${res.orderId}`);
+        setSuccessOrderId(res.orderId || null);
+        setShowSlipSuccessPopup(true);
       } else {
         throw new Error(res.error);
       }
@@ -136,7 +141,7 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
     }
   };
 
-  if (cartItems.length === 0) {
+  if (cartItems.length === 0 && !successOrderId) {
     return (
       <div className="text-center py-24">
         <h2 className="text-2xl font-bold mb-4">Your cart is empty</h2>
@@ -314,7 +319,6 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
                           {/* Details below graphic */}
                           <div className="text-center w-full px-6 pt-4 mt-2">
                             <p className="font-bold text-3xl mb-1 tracking-tight text-slate-800">฿{totalAmount.toLocaleString()}</p>
-                            <p className="text-sm font-medium text-slate-600">พร้อมเพย์: <strong className="tracking-wider">{PROMPTPAY_NUMBER}</strong></p>
                           </div>
                         </div>
                       )}
@@ -353,38 +357,44 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
                 </div>
 
                 {/* Upload Slip */}
-                <div className="pt-4 border-t border-slate-100">
-                  <label className="block font-bold text-slate-800 mb-2">Upload Payment Slip <span className="text-red-500">*</span></label>
-                  <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center hover:bg-slate-50 transition relative">
-                    <input type="file" accept="image/*" onChange={handleSlipChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                    {slipPreview ? (
-                      <div className="flex flex-col items-center">
-                        <img src={slipPreview} alt="Slip Preview" className="h-32 object-contain rounded mb-3" />
-                        <span className="text-sm font-medium text-brand-blue-600">Click to change slip</span>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center text-slate-500">
-                        <UploadCloud className="w-8 h-8 mb-2 text-slate-400" />
-                        <span className="text-sm font-medium">Click to upload your transfer slip</span>
-                        <span className="text-xs mt-1">JPG, PNG (Max 4MB)</span>
-                      </div>
-                    )}
+                <div className="pt-6 border-t border-slate-100">
+                  <div className="flex items-center justify-between mb-3">
+                    <label className="font-bold text-slate-800 text-base">แนบสลิปโอนเงิน (Upload Slip) <span className="text-red-500">*</span></label>
+                  </div>
+                  
+                  <div className="relative group">
+                    <input type="file" accept="image/*" onChange={handleSlipChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                    
+                    <div className={`w-full rounded-2xl border-2 border-dashed transition-all duration-200 flex flex-col items-center justify-center overflow-hidden
+                      ${slipPreview ? 'border-brand-blue-400 bg-brand-blue-50/50 p-2' : 'border-slate-200 bg-slate-50 hover:bg-brand-blue-50/30 hover:border-brand-blue-300 p-8'}
+                    `}>
+                      
+                      {slipFile ? (
+                        <div className="relative w-full rounded-xl bg-white shadow-sm flex items-center justify-center py-4 px-6 group-hover:shadow-md transition-all">
+                          <div className="flex flex-col items-center justify-center text-brand-blue-700">
+                            <FileImage className="w-10 h-10 mb-2 text-brand-blue-500" />
+                            <span className="font-bold text-sm text-center line-clamp-1">{slipFile.name}</span>
+                            <span className="text-xs text-brand-blue-500 mt-1 underline">คลิกเพื่อเปลี่ยนไฟล์</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center text-slate-500 pointer-events-none">
+                          <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4 text-brand-blue-500 group-hover:scale-110 group-hover:text-brand-blue-600 transition-transform">
+                            <UploadCloud className="w-8 h-8" />
+                          </div>
+                          <span className="text-base font-bold text-slate-700 mb-1 group-hover:text-brand-blue-700 transition-colors">แตะที่นี่เพื่ออัปโหลดสลิป</span>
+                          <span className="text-sm font-medium">รองรับ JPG, PNG (Max 4MB)</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </>
             )}
 
-            <div className="pt-6 flex gap-4">
-              <button type="button" onClick={() => setStep(1)} className="px-6 py-3 font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
-                Back
-              </button>
-              <button 
-                onClick={handleSubmitOrder}
-                disabled={loading || !slipFile}
-                className="flex-1 bg-brand-blue-600 text-white py-3 rounded-xl font-bold hover:bg-brand-blue-700 transition disabled:opacity-50 flex justify-center items-center gap-2"
-              >
-                {loading && <Loader2 className="w-5 h-5 animate-spin" />}
-                {loading ? 'Processing...' : 'Place Order'}
+            <div className="pt-6">
+              <button type="button" onClick={() => setStep(1)} className="px-6 py-3 font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition flex items-center gap-2">
+                Back to Shipping
               </button>
             </div>
           </div>
@@ -429,8 +439,56 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
             <span>Total</span>
             <span className="text-brand-blue-600">฿{totalAmount.toLocaleString()}</span>
           </div>
+
+          {step === 2 && (
+            <div className="pt-4 mt-2">
+              <button 
+                onClick={handleSubmitOrder}
+                disabled={loading || !slipFile}
+                className="w-full bg-brand-blue-600 text-white py-4 rounded-xl font-bold hover:bg-brand-blue-700 transition disabled:opacity-50 flex justify-center items-center gap-2 shadow-md hover:shadow-lg focus:ring-4 focus:ring-brand-blue-500/20 text-lg"
+              >
+                {loading && <Loader2 className="w-5 h-5 animate-spin" />}
+                {loading ? 'Processing...' : 'Place Order'}
+              </button>
+              {!slipFile && (
+                <p className="text-center text-xs text-rose-500 mt-3 font-medium">
+                  * กรุณาแนบสลิปโอนเงินเพื่อยืนยันคำสั่งซื้อ
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Slip Success Popup */}
+      {showSlipSuccessPopup && (
+        <div className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-8 shadow-2xl flex flex-col items-center text-center animate-in zoom-in-95 duration-300">
+            <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mb-5 border border-emerald-100 shadow-sm">
+              <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+            </div>
+            <h3 className="text-2xl font-extrabold text-slate-800 mb-2">ชำระเงินสำเร็จ!</h3>
+            <div className="bg-slate-50 w-full rounded-2xl py-4 my-4 border border-slate-100">
+              <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">ยอดชำระเงิน</p>
+              <p className="text-3xl font-extrabold text-brand-blue-600">฿{popupAmount.toLocaleString()}</p>
+            </div>
+            <p className="text-sm text-slate-500 mb-6 px-2 leading-relaxed">
+              คำสั่งซื้อของคุณได้รับการยืนยันเรียบร้อยแล้ว<br/>เรากำลังดำเนินการตรวจสอบการชำระเงิน
+            </p>
+            <button 
+              onClick={() => {
+                setShowSlipSuccessPopup(false);
+                if (successOrderId) {
+                  router.push(`/checkout/success?orderId=${successOrderId}`);
+                }
+              }}
+              className="w-full py-3.5 bg-brand-blue-600 text-white rounded-xl font-bold hover:bg-brand-blue-700 hover:shadow-lg transition-all focus:ring-4 focus:ring-brand-blue-500/20"
+            >
+              ตกลง (OK)
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -79,7 +79,6 @@ export default async function Navbar() {
           <div className="flex w-full bg-white rounded-xl overflow-hidden shadow-sm p-1.5 focus-within:ring-2 focus-within:ring-white/50 transition-all">
             <input 
               type="text" 
-              placeholder={t('search_placeholder')}
               className="flex-1 px-4 py-2 text-slate-800 text-sm outline-none bg-transparent"
             />
             <button className="bg-brand-blue-600 text-white px-7 py-2 rounded-lg hover:bg-brand-blue-700 transition-colors shadow-sm flex items-center justify-center">
