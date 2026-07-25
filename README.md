@@ -1,25 +1,32 @@
 # 👕 Oldie Goodie 
 
-> **Premium Second-Hand Vintage Clothing Platform**
+> **แพลตฟอร์มซื้อขายเสื้อผ้าวินเทจและเสื้อผ้ามือสองระดับพรีเมียม**
 
-Oldie Goodie is a modern web application designed for vintage fashion enthusiasts. It provides a seamless e-commerce experience to discover, buy, and sell premium second-hand clothing, promoting sustainable fashion with style.
-
----
-
-## ✨ Features
-
-- **Modern & Responsive UI**: Built with Next.js, Tailwind CSS, and Lucide Icons for a beautiful, premium user experience.
-- **Authentication**: Secure user login and registration system.
-- **E-Commerce Capabilities**: Shopping cart, product catalog, checkout, and order management.
-- **Seller Center**: Dedicated portal for users to easily list and sell their own vintage items.
-- **Notification System**: Interactive dropdown to keep users updated on orders and promotions.
-- **Help Center & Policies**: Comprehensive support pages including FAQs, Size Guide, Shipping & Returns, and Terms of Service.
-- **Internationalization (i18n)**: Multi-language support (TH / EN) for a broader audience.
-- **Dark Mode Support**: Beautifully crafted dark mode for comfortable nighttime browsing.
+Oldie Goodie เป็นเว็บแอปพลิเคชันยุคใหม่ที่ออกแบบมาสำหรับคนรักแฟชั่นวินเทจโดยเฉพาะ มอบประสบการณ์อีคอมเมิร์ซที่ลื่นไหลในการค้นหา ซื้อ และขายเสื้อผ้ามือสองคุณภาพดี เพื่อส่งเสริมแฟชั่นที่ยั่งยืนอย่างมีสไตล์
 
 ---
 
-## 🛠️ Tech Stack
+## ✨ ฟีเจอร์หลักของระบบ (Features)
+
+### 💻 ระบบหน้าบ้าน (Front-end / User Interface)
+- **UI ที่ทันสมัยและรองรับทุกหน้าจอ (Responsive)**: ออกแบบด้วย Tailwind CSS เพื่อความสวยงามและใช้งานง่ายบนมือถือและคอมพิวเตอร์
+- **ระบบเลือกซื้อสินค้า (E-Commerce)**: ตะกร้าสินค้า, หน้าแสดงรายละเอียดสินค้า, หน้าชำระเงิน (Checkout) และการติดตามสถานะคำสั่งซื้อ
+- **ระบบสมาชิก (Authentication)**: สมัครสมาชิกและเข้าสู่ระบบได้อย่างปลอดภัย พร้อมหน้าโปรไฟล์สำหรับจัดการข้อมูลส่วนตัวและที่อยู่
+- **ศูนย์ผู้ขาย (Seller Center)**: หน้า Landing Page สำหรับผู้ที่สนใจนำเสื้อผ้ามาเปิดร้านขายบนแพลตฟอร์ม
+- **ระบบแจ้งเตือน (Notification)**: เมนูแจ้งเตือนแบบ Dropdown บน Navbar ที่ใช้งานง่าย
+- **รองรับ 2 ภาษา (i18n)**: รองรับการใช้งานทั้งภาษาไทยและภาษาอังกฤษ
+- **โหมดกลางคืน (Dark Mode)**: รองรับการแสดงผลโทนสีมืดเพื่อความสบายตา
+- **หน้าข้อมูลช่วยเหลือ (Support Pages)**: หน้าคำถามที่พบบ่อย (FAQ), เงื่อนไขการให้บริการ, นโยบายความเป็นส่วนตัว, และคู่มือขนาดสินค้า
+
+### ⚙️ ระบบหลังบ้าน (Back-end / Admin & API)
+- **ระบบจัดการฐานข้อมูล (Database)**: ออกแบบโครงสร้างและจัดการฐานข้อมูลอย่างเป็นระบบ ปลอดภัย ด้วย Prisma ORM
+- **แดชบอร์ดผู้ดูแลระบบ (Admin Dashboard)**: หน้าสรุปยอดขาย (Sales Chart) กราฟสถิติภาพรวม และจำนวนผู้ใช้งาน
+- **ระบบจัดการออเดอร์และสินค้า**: แอดมินสามารถดูสถานะคำสั่งซื้อ ตรวจสอบสต๊อกสินค้าคงเหลือ และดูฐานข้อมูลลูกค้าได้
+- **API Routes**: พัฒนา Web API ด้วย Next.js Route Handlers สำหรับการดึงข้อมูลสินค้า, อัปเดตตะกร้า, จัดการผู้ใช้งาน และประมวลผลการชำระเงิน
+
+---
+
+## 🛠️ เทคโนโลยีที่ใช้ (Tech Stack)
 
 - **Framework**: [Next.js 14](https://nextjs.org/) (App Router)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
@@ -29,39 +36,39 @@ Oldie Goodie is a modern web application designed for vintage fashion enthusiast
 
 ---
 
-## 🚀 Getting Started
+## 🚀 วิธีการติดตั้งและรันโปรเจกต์ (Getting Started)
 
-1. **Clone the repository**
+1. **โคลนโปรเจกต์ (Clone the repository)**
    ```bash
    git clone https://github.com/KPkittiphat/Oldie-Goodie.git
    ```
 
-2. **Install dependencies**
+2. **ติดตั้ง Dependencies**
    ```bash
    npm install
    ```
 
-3. **Set up environment variables**
-   Create a `.env` file and configure your database connection and auth secrets.
+3. **ตั้งค่า Environment Variables**
+   สร้างไฟล์ `.env` ที่โฟลเดอร์หลัก และกำหนดค่าการเชื่อมต่อฐานข้อมูล (Database URL) และคีย์สำหรับระบบ Authentication
 
-4. **Run database migrations**
+4. **อัปเดตฐานข้อมูล (Prisma)**
    ```bash
    npx prisma db push
    ```
 
-5. **Start the development server**
+5. **รันโปรเจกต์ในโหมดพัฒนา (Development Server)**
    ```bash
    npm run dev
    ```
 
-Visit `http://localhost:3000` to view the application!
+เปิดเบราว์เซอร์และเข้าไปที่ `http://localhost:3000` เพื่อดูผลลัพธ์ของแอปพลิเคชันได้เลย!
 
 ---
 
-## 📝 Recent Updates
-- Completely redesigned the **Footer** for a more formal, trustworthy corporate appearance.
-- Added fully detailed policy pages (Privacy, Terms of Service, Shipping, FAQ).
-- Implemented an interactive **Notification Dropdown** in the mini-navbar.
-- Revamped the **Search Bar** UI for better contrast and a modern feel.
-- Created a **Social Media** landing page and a **Help Center**.
-- Improved Dark Mode styling across inputs and layout components.
+## 📝 ประวัติการอัปเดตล่าสุด
+- ออกแบบส่วน Footer ใหม่ทั้งหมดให้ดูเป็นทางการและมีความน่าเชื่อถือ
+- เพิ่มหน้านโยบายและข้อมูลช่วยเหลือ (เงื่อนไขการให้บริการ, นโยบายการจัดส่ง, ติดต่อเรา ฯลฯ)
+- พัฒนาระบบแสดงการแจ้งเตือน (Notification Dropdown) พร้อมฟังก์ชันอินเทอร์แอคทีฟ
+- ปรับปรุงช่องค้นหา (Search Bar) ให้สวยงามและใช้งานง่ายขึ้น
+- สร้างหน้าติดตามโซเชียลมีเดีย (Social Media)
+- ปรับปรุงระบบสีและการแสดงผลในโหมด Dark Mode (โหมดกลางคืน) ให้สมบูรณ์แบบ
