@@ -4,6 +4,7 @@ import "../globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import CookieBanner from "@/components/layout/CookieBanner";
+import MainLayoutWrapper from "@/components/layout/MainLayoutWrapper";
 import { Toaster } from 'sonner';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
@@ -43,11 +44,9 @@ export default async function RootLayout({
       <body className="antialiased bg-slate-50 text-slate-900 min-h-screen flex flex-col">
         <NextIntlClientProvider messages={messages}>
           <SessionProvider>
-            <Navbar />
-            <main className="flex-1 flex flex-col">
+            <MainLayoutWrapper navbar={<Navbar />} footer={<Footer />}>
               {children}
-            </main>
-            <Footer />
+            </MainLayoutWrapper>
             <CookieBanner />
             <Toaster position="top-center" richColors />
           </SessionProvider>

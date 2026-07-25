@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
-import { User, LogOut, Package } from 'lucide-react';
+import { User, LogOut, Package, ShieldCheck } from 'lucide-react';
 
 export default function UserDropdown({ user }: { user: any }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -33,17 +33,17 @@ export default function UserDropdown({ user }: { user: any }) {
           <Link 
             href="/profile" 
             onClick={() => setIsOpen(false)}
-            className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors font-medium"
           >
-            <User className="w-4 h-4" /> My Profile
+            <User className="w-4 h-4 text-slate-500" /> My Profile
           </Link>
-          {user.role === 'ADMIN' && (
+          {['ADMIN', 'MANAGER', 'STAFF'].includes(user.role) && (
             <Link 
               href="/admin" 
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors text-brand-blue-600"
+              className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors text-brand-blue-600 font-bold"
             >
-              <Package className="w-4 h-4" /> Admin Portal
+              <ShieldCheck className="w-4 h-4 text-brand-blue-600" /> Admin Dashboard
             </Link>
           )}
           <div className="h-px bg-slate-100 my-1"></div>

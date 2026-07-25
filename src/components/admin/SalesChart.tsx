@@ -2,17 +2,12 @@
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-const data = [
-  { name: 'Mon', sales: 12000 },
-  { name: 'Tue', sales: 19000 },
-  { name: 'Wed', sales: 15000 },
-  { name: 'Thu', sales: 22000 },
-  { name: 'Fri', sales: 38000 },
-  { name: 'Sat', sales: 45000 },
-  { name: 'Sun', sales: 32000 },
-];
+interface ChartData {
+  name: string;
+  sales: number;
+}
 
-export default function SalesChart() {
+export default function SalesChart({ data }: { data: ChartData[] }) {
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-100 p-6 h-full">
       <div className="flex justify-between items-center mb-6">

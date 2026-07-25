@@ -13,6 +13,8 @@ interface ProfileClientProps {
     name?: string | null;
     email?: string | null;
     username?: string | null;
+    image?: string | null;
+    phone?: string | null;
   };
 }
 

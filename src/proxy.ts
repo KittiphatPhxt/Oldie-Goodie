@@ -1,5 +1,6 @@
 import { auth } from "@/auth"
 import createMiddleware from 'next-intl/middleware';
+import { NextResponse } from 'next/server';
 import { routing } from './i18n/routing';
 
 const intlMiddleware = createMiddleware(routing);
@@ -14,7 +15,7 @@ export default auth((req) => {
 
   if (!req.auth && isProtected) {
     const signInUrl = new URL('/sign-in', req.nextUrl.origin);
-    return Response.redirect(signInUrl);
+    return NextResponse.redirect(signInUrl);
   }
 
   return intlMiddleware(req);

@@ -12,6 +12,8 @@ export default async function Navbar() {
   const session = await auth();
   let user = session?.user as any;
 
+  let cartItemCount = 0;
+
   if (user?.id) {
     const dbUser = await prisma.user.findUnique({ 
       where: { id: user.id },
@@ -20,6 +22,13 @@ export default async function Navbar() {
     if (dbUser) {
       user = { ...user, ...dbUser };
     }
+
+    // Fetch dynamic cart count
+    const cartAggr = await prisma.cartItem.aggregate({
+      where: { userId: user.id },
+      _sum: { quantity: true }
+    });
+    cartItemCount = cartAggr._sum.quantity || 0;
   }
 
   const t = await getTranslations('Navbar');
@@ -83,9 +92,11 @@ export default async function Navbar() {
         <div className="shrink-0 flex items-center pr-2">
           <Link href="/cart" className="relative p-2 text-white hover:text-brand-blue-100 transition-colors group flex items-center">
             <ShoppingCart className="w-7 h-7 md:w-8 md:h-8 group-hover:scale-110 transition-transform" />
-            <span className="absolute top-0 right-0 w-5 h-5 bg-orange-500 border-2 border-brand-blue-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-              3
-            </span>
+            {cartItemCount > 0 && (
+              <span className="absolute top-0 right-0 w-5 h-5 bg-orange-500 border-2 border-brand-blue-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                {cartItemCount > 99 ? '99+' : cartItemCount}
+              </span>
+            )}
           </Link>
         </div>
 

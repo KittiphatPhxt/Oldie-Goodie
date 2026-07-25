@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import prisma from '@/lib/prisma';
 
 export default async function AdminLayout({
   children,
@@ -11,17 +12,23 @@ export default async function AdminLayout({
   params: Promise<{ locale: string }>;
 }) {
   const session = await auth();
-  const user = session?.user;
+  const sessionUser = session?.user;
   
-  if (!user || user.role !== 'ADMIN') {
+  if (!sessionUser || !['ADMIN', 'MANAGER', 'STAFF'].includes((sessionUser as any).role)) {
     redirect('/');
   }
 
-  // Pass user details to client component safely
-  const safeUser = user ? {
-    id: user.id,
-    name: user.name,
-    email: user.email,
+  // Fetch fresh user data from the database to ensure real-time profile updates are reflected immediately
+  const dbUser = await prisma.user.findUnique({
+    where: { id: sessionUser.id }
+  });
+
+  const safeUser = dbUser ? {
+    id: dbUser.id,
+    name: dbUser.name,
+    email: dbUser.email,
+    image: dbUser.image,
+    role: dbUser.role || 'ADMIN',
   } : null;
 
   return (

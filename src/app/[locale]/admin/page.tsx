@@ -1,5 +1,6 @@
 import { Users, Package, ShoppingBag, TrendingUp, CheckCircle, Clock, Truck } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import SalesChart from '@/components/admin/SalesChart';
 import prisma from '@/lib/prisma';
 
@@ -22,9 +23,39 @@ export default async function AdminDashboard() {
 
   // Aggregate total revenue
   const aggregations = await prisma.order.aggregate({
-    _sum: { total: true }
+    _sum: { totalAmount: true }
   });
-  const totalRevenue = aggregations._sum.total || 0;
+  const totalRevenue = aggregations._sum.totalAmount || 0;
+
+  // Calculate weekly sales data for the chart
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+  sevenDaysAgo.setHours(0, 0, 0, 0);
+
+  const recentOrdersForChart = await prisma.order.findMany({
+    where: {
+      createdAt: { gte: sevenDaysAgo }
+    },
+    select: { createdAt: true, totalAmount: true }
+  });
+
+  const weeklyData = Array.from({ length: 7 }).map((_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return {
+      name: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      dateString: d.toDateString(),
+      sales: 0
+    };
+  });
+
+  recentOrdersForChart.forEach(order => {
+    const orderDateString = order.createdAt.toDateString();
+    const dayData = weeklyData.find(d => d.dateString === orderDateString);
+    if (dayData) {
+      dayData.sales += order.totalAmount;
+    }
+  });
   
   const stats = [
     { title: 'Total Revenue', value: `฿${totalRevenue.toLocaleString()}`, icon: TrendingUp, color: 'text-green-600', bg: 'bg-green-100' },
@@ -37,7 +68,7 @@ export default async function AdminDashboard() {
     id: order.id.slice(-6).toUpperCase(),
     customer: order.user?.name || 'Guest',
     date: order.createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-    total: order.total,
+    total: order.totalAmount,
     status: order.status
   }));
 
@@ -79,14 +110,14 @@ export default async function AdminDashboard() {
         
         {/* Sales Chart spans 2 columns */}
         <div className="lg:col-span-2">
-          <SalesChart />
+          <SalesChart data={weeklyData} />
         </div>
 
         {/* Top Products moves up here next to the chart */}
         <div className="bg-white rounded-lg shadow-sm border border-slate-100 overflow-hidden flex flex-col h-full">
           <div className="p-6 border-b border-slate-100 flex justify-between items-center">
             <h3 className="text-lg font-bold text-slate-800">Top Selling Products</h3>
-            <button className="text-sm text-brand-blue-500 font-medium hover:underline">View Inventory</button>
+            <Link href="/admin/products" className="text-sm text-brand-blue-500 font-medium hover:underline">View Inventory</Link>
           </div>
           <div className="p-6 flex flex-col gap-4 flex-1">
             {topProducts.length > 0 ? topProducts.map((product) => {
@@ -126,7 +157,7 @@ export default async function AdminDashboard() {
         <div className="bg-white rounded-lg shadow-sm border border-slate-100 overflow-hidden">
           <div className="p-6 border-b border-slate-100 flex justify-between items-center">
             <h3 className="text-lg font-bold text-slate-800">Recent Orders</h3>
-            <button className="text-sm text-brand-blue-500 font-medium hover:underline">View All</button>
+            <Link href="/admin/orders" className="text-sm text-brand-blue-500 font-medium hover:underline">View All</Link>
           </div>
           <div className="p-0 overflow-x-auto">
             <table className="w-full text-left text-sm whitespace-nowrap">

@@ -6,12 +6,21 @@ import BannerSlideshow from '@/components/home/BannerSlideshow';
 import { getTranslations } from 'next-intl/server';
 import prisma from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 export default async function Home() {
   const tHome = await getTranslations('Home');
   const tCat = await getTranslations('Categories');
-  const products = await prisma.product.findMany({
-    take: 12,
-    orderBy: { createdAt: 'desc' }
+  
+  // Fetch categories with their top 6 latest products
+  const categoriesWithProducts = await prisma.category.findMany({
+    orderBy: { id: 'asc' },
+    include: {
+      products: {
+        take: 6,
+        orderBy: { createdAt: 'desc' }
+      }
+    }
   });
 
   const CATEGORIES = [
@@ -51,62 +60,42 @@ export default async function Home() {
         </div>
       </div>
 
-      {/* Categories Section */}
-      <section className="container mx-auto px-4 md:px-6 mt-6">
-        <div className="bg-white rounded-sm shadow-sm p-4">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-sm md:text-base font-bold text-slate-800 uppercase">{tCat('title')}</h2>
-          </div>
-          <div className="grid grid-cols-5 md:grid-cols-10 gap-y-6">
-            {CATEGORIES.map((cat, idx) => (
-              <Link key={idx} href={cat.link} className="flex flex-col items-center justify-center gap-2 group hover:-translate-y-1 transition-transform">
-                <div className="w-10 h-10 md:w-14 md:h-14 bg-slate-50 rounded-2xl flex items-center justify-center text-xl md:text-2xl border border-slate-100 group-hover:border-brand-blue-300">
-                  {cat.icon}
-                </div>
-                <span className="text-[10px] md:text-xs text-slate-700 text-center leading-tight w-16 truncate">
-                  {cat.name}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Categories Section Removed as per user request */}
 
-      {/* Daily Discover Section */}
-      <section className="container mx-auto px-4 md:px-6 mt-6">
-        
-        {/* Header Tab */}
-        <div className="bg-white sticky top-[104px] md:top-[72px] z-40 border-b-4 border-brand-blue-500">
-          <div className="py-4 flex justify-center uppercase font-bold text-brand-blue-500 tracking-wider">
-            {tHome('daily_discover')}
-          </div>
-        </div>
-
-        {/* Dense Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 md:gap-3 mt-4">
-          {products.map((product) => (
-            <ProductCard 
-              key={product.id} 
-              id={product.id}
-              name={product.name}
-              price={product.price}
-              originalPrice={product.originalPrice || undefined}
-              imageUrl={product.imageUrl || ''}
-              soldCount={product.soldCount}
-              discountBadge={product.discountBadge || undefined}
-              isAd={product.isAd}
-            />
-          ))}
-        </div>
-
-        {/* Load More Button */}
-        <div className="mt-8 flex justify-center">
-          <button className="bg-white border border-slate-300 text-slate-700 px-24 py-2 text-sm hover:bg-slate-50 transition-colors shadow-sm rounded-sm">
-            {tHome('see_more')}
-          </button>
-        </div>
-
-      </section>
+      {/* Products by Category Section */}
+      <div className="container mx-auto px-4 md:px-6 mt-8 space-y-12">
+        {categoriesWithProducts.map((category) => (
+          category.products.length > 0 && (
+            <section key={category.id} className="bg-white p-4 md:p-6 rounded-sm shadow-sm border-t-4 border-brand-blue-500">
+              <div className="flex justify-between items-end mb-6 border-b border-slate-100 pb-2">
+                <h2 className="text-xl md:text-2xl font-bold text-slate-800 uppercase tracking-wide">
+                  {category.name}
+                </h2>
+                <Link href={`/search?category=${category.slug}`} className="text-brand-blue-600 hover:text-brand-blue-800 text-sm font-semibold flex items-center gap-1 group">
+                  See All 
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </Link>
+              </div>
+              
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4">
+                {category.products.map((product) => (
+                  <ProductCard 
+                    key={product.id} 
+                    id={product.id}
+                    name={product.name}
+                    price={product.price}
+                    originalPrice={product.originalPrice || undefined}
+                    imageUrl={product.imageUrl || ''}
+                    soldCount={product.soldCount}
+                    discountBadge={product.discountBadge || undefined}
+                    isAd={product.isAd}
+                  />
+                ))}
+              </div>
+            </section>
+          )
+        ))}
+      </div>
     </div>
   );
 }

@@ -22,13 +22,13 @@ export async function registerUser(formData: FormData) {
   }
 
   const hashedPassword = await bcrypt.hash(password, 10)
+  const name = [firstName, lastName].filter(Boolean).join(" ")
 
   await prisma.user.create({
     data: {
       email,
       password: hashedPassword,
-      firstName,
-      lastName
+      name
     }
   })
 
@@ -39,16 +39,15 @@ export async function updateProfile(userId: string, formData: FormData) {
   const firstName = formData.get("firstName") as string
   const lastName = formData.get("lastName") as string
   const phone = formData.get("phone") as string
-  const shippingAddress = formData.get("shippingAddress") as string
+
+  const name = [firstName, lastName].filter(Boolean).join(" ")
 
   try {
     await prisma.user.update({
       where: { id: userId },
       data: {
-        firstName,
-        lastName,
-        phone,
-        shippingAddress
+        ...(name ? { name } : {}),
+        ...(phone ? { phone } : {})
       }
     })
     return { success: true }
