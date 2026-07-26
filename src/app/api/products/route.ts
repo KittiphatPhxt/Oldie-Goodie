@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-// GET /api/products - ดึงข้อมูลสินค้าทั้งหมด (รองรับ Search, Filter, Sort)
+// GET /api/products - ดึงข้อมูลสินค้าทั้งหมด (รองรับ Search, Filter, Sort, Min/Max Price)
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search');
     const category = searchParams.get('category');
+    const minPrice = searchParams.get('minPrice');
+    const maxPrice = searchParams.get('maxPrice');
     const sort = searchParams.get('sort') || 'newest';
 
-    const where: any = {};
+    const where: any = {
+      stock: { gt: 0 }
+    };
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
@@ -17,7 +21,12 @@ export async function GET(request: NextRequest) {
       ];
     }
     if (category && category !== 'ALL') {
-      where.category = { slug: category };
+      where.categoryId = category;
+    }
+    if (minPrice || maxPrice) {
+      where.price = {};
+      if (minPrice) where.price.gte = parseFloat(minPrice);
+      if (maxPrice) where.price.lte = parseFloat(maxPrice);
     }
 
     let orderBy: any = { createdAt: 'desc' };
@@ -52,7 +61,21 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, slug, description, price, salePrice, stock, categoryId, images } = body;
+    const {
+      name,
+      description,
+      price,
+      originalPrice,
+      stock,
+      sizeStocks,
+      colors,
+      material,
+      shipsFrom,
+      imageUrl,
+      categoryId,
+      isAd,
+      discountBadge,
+    } = body;
 
     if (!name || !price || !categoryId) {
       return NextResponse.json({
@@ -64,13 +87,18 @@ export async function POST(request: NextRequest) {
     const product = await prisma.product.create({
       data: {
         name,
-        slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        description: description || '',
+        description: description || null,
         price: parseFloat(price),
-        salePrice: salePrice ? parseFloat(salePrice) : null,
+        originalPrice: originalPrice ? parseFloat(originalPrice) : null,
         stock: parseInt(stock) || 0,
+        sizeStocks: sizeStocks || null,
+        colors: colors || 'Black, White, Blue',
+        material: material || '100% Cotton Premium',
+        shipsFrom: shipsFrom || 'Bangkok, Thailand',
+        imageUrl: imageUrl || null,
         categoryId,
-        images: images || [],
+        isAd: isAd || false,
+        discountBadge: discountBadge || null,
       },
     });
 

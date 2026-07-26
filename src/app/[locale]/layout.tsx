@@ -1,9 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import "../globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import CookieBanner from "@/components/layout/CookieBanner";
+import PromoPopupModal from "@/components/shop/PromoPopupModal";
 import MainLayoutWrapper from "@/components/layout/MainLayoutWrapper";
 import { Toaster } from 'sonner';
 import { NextIntlClientProvider } from 'next-intl';
@@ -48,6 +50,7 @@ export default async function RootLayout({
               {children}
             </MainLayoutWrapper>
             <CookieBanner />
+            <PromoPopupModal />
             <Toaster position="top-center" richColors />
           </SessionProvider>
         </NextIntlClientProvider>

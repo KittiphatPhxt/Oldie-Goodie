@@ -3,11 +3,12 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
+import { createSystemNotification } from './notifications';
 
 async function checkAdmin() {
   const session = await auth();
-  const role = (session?.user as any)?.role;
-  if (!session?.user || !['ADMIN', 'MANAGER', 'STAFF'].includes(role)) {
+  const role = (session?.user as { role?: string })?.role;
+  if (!session?.user || !['ADMIN', 'MANAGER', 'STAFF'].includes(role || '')) {
     throw new Error('Unauthorized');
   }
 }
@@ -95,10 +96,19 @@ export async function updateProduct(
 
 export async function deleteProduct(id: string) {
   await checkAdmin();
-  await prisma.product.delete({ where: { id } });
-  revalidatePath('/admin/products');
-  revalidatePath('/');
-  return { success: true };
+  try {
+    // 1. ลบรายการ orderItems และ cartItems ที่อ้างอิงถึงสินค้าชิ้นนี้ออกก่อน
+    await prisma.orderItem.deleteMany({ where: { productId: id } });
+    await prisma.cartItem.deleteMany({ where: { productId: id } });
+
+    // 2. ลบสินค้าออกจากระบบ
+    await prisma.product.delete({ where: { id } });
+    revalidatePath('/admin/products');
+    revalidatePath('/');
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error?.message || 'Failed to delete product' };
+  }
 }
 
 // CATEGORY ACTIONS
@@ -146,15 +156,158 @@ export async function deleteCategory(id: string) {
 // ORDER ACTIONS
 export async function updateOrderStatus(orderId: string, status: string) {
   await checkAdmin();
+  
+  // ถ้ายกเลิกออเดอร์ (CANCELLED) ให้บวกสต๊อกสินค้าคืนเข้าคลัง (Restock Logic)
+  if (status === 'CANCELLED') {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { orderItems: true },
+    });
+    if (order && order.status !== 'CANCELLED') {
+      for (const item of order.orderItems) {
+        await prisma.product.update({
+          where: { id: item.productId },
+          data: {
+            stock: { increment: item.quantity },
+            soldCount: { decrement: item.quantity },
+          },
+        });
+      }
+    }
+  }
+
   const order = await prisma.order.update({
     where: { id: orderId },
     data: { status },
   });
+
+  await createSystemNotification({
+    userId: order.userId,
+    title: `📋 อัปเดตคำสั่งซื้อ #${order.id.slice(-6).toUpperCase()}`,
+    message: `สถานะคำสั่งซื้อของคุณเปลี่ยนเป็น: ${status}`,
+    link: `/profile/purchases`,
+    type: 'order',
+  });
+
   revalidatePath('/admin/orders');
   revalidatePath('/admin');
   revalidatePath('/admin/customers');
   revalidatePath('/profile/purchases');
   return order;
+}
+
+// อัปเดตเลขพัสดุและจัดส่ง (Tracking System)
+export async function updateOrderTracking(
+  orderId: string,
+  trackingNo: string,
+  shippingProvider: string
+) {
+  await checkAdmin();
+  const order = await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      trackingNo,
+      shippingProvider,
+      status: 'SHIPPED', // เมื่อกรอกเลขพัสดุ เปลี่ยนสถานะเป็นจัดส่งแล้วอัตโนมัติ
+    },
+  });
+
+  await createSystemNotification({
+    userId: order.userId,
+    title: `🚚 พัสดุของคุณถูกจัดส่งแล้ว! (#${order.id.slice(-6).toUpperCase()})`,
+    message: `ขนส่งโดย ${shippingProvider} เลขพัสดุ: ${trackingNo}`,
+    link: `/profile/purchases`,
+    type: 'order',
+  });
+
+  revalidatePath('/admin/orders');
+  revalidatePath('/admin');
+  revalidatePath('/profile/purchases');
+  return order;
+}
+
+// ตรวจสอบและอนุมัติสลิปโอนเงิน (Payment Verification & Restock)
+export async function verifyOrderPayment(
+  orderId: string,
+  paymentStatus: 'COMPLETED' | 'FAILED'
+) {
+  await checkAdmin();
+  const payment = await prisma.payment.findUnique({ where: { orderId } });
+  if (!payment) throw new Error('Payment record not found');
+
+  const updatedPayment = await prisma.payment.update({
+    where: { orderId },
+    data: { status: paymentStatus },
+  });
+
+  if (paymentStatus === 'COMPLETED') {
+    // อนุมัติสลิป -> อัปเดตสถานะออเดอร์เป็นกำลังเตรียมจัดส่ง (PROCESSING)
+    const order = await prisma.order.update({
+      where: { id: orderId },
+      data: { status: 'PROCESSING' },
+    });
+    await createSystemNotification({
+      userId: order.userId,
+      title: `✅ อนุมัติการชำระเงินแล้ว (#${order.id.slice(-6).toUpperCase()})`,
+      message: `สลิปของคุณผ่านการตรวจสอบแล้ว ร้านค้ากำลังเตรียมจัดส่งสินค้าให้ครับ`,
+      link: `/profile/purchases`,
+      type: 'order',
+    });
+  } else if (paymentStatus === 'FAILED') {
+    // ปฏิเสธสลิป -> ยกเลิกออเดอร์และคืนสต๊อกสินค้า (Restock Logic)
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { orderItems: true },
+    });
+    if (order && order.status !== 'CANCELLED') {
+      for (const item of order.orderItems) {
+        await prisma.product.update({
+          where: { id: item.productId },
+          data: {
+            stock: { increment: item.quantity },
+            soldCount: { decrement: item.quantity },
+          },
+        });
+      }
+      const updatedOrder = await prisma.order.update({
+        where: { id: orderId },
+        data: { status: 'CANCELLED' },
+      });
+      await createSystemNotification({
+        userId: updatedOrder.userId,
+        title: `❌ การตรวจสอบสลิปไม่ผ่าน (#${updatedOrder.id.slice(-6).toUpperCase()})`,
+        message: `สลิปโอนเงินของคุณไม่ถูกต้อง หรือยอดเงินไม่ตรง คำสั่งซื้อถูกยกเลิกแล้วครับ`,
+        link: `/profile/purchases`,
+        type: 'order',
+      });
+    }
+  }
+
+  revalidatePath('/admin/orders');
+  revalidatePath('/admin');
+  revalidatePath('/profile/purchases');
+  return updatedPayment;
+}
+
+// ลบคำสั่งซื้อ (สำหรับ Admin เคลียร์ออเดอร์เทสหรือออเดอร์ที่ไม่ต้องการ)
+export async function deleteOrder(orderId: string) {
+  await checkAdmin();
+  try {
+    // 1. ลบข้อมูลที่เชื่อมโยง (Payment, OrderItem) ก่อน
+    await prisma.payment.deleteMany({ where: { orderId } });
+    await prisma.orderItem.deleteMany({ where: { orderId } });
+    
+    // 2. ลบคำสั่งซื้อ
+    await prisma.order.delete({ where: { id: orderId } });
+
+    revalidatePath('/admin/orders');
+    revalidatePath('/admin');
+    revalidatePath('/profile/purchases');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error deleting order:', error);
+    return { success: false, error: error?.message || 'Failed to delete order' };
+  }
 }
 
 // USER & ROLE ACTIONS

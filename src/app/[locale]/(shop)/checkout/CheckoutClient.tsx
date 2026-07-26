@@ -3,11 +3,15 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
-import { Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage } from 'lucide-react';
+import { Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage, Ticket, XCircle, Plus, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { createOrder } from '@/app/actions/checkout';
 import { uploadSlipImage } from '@/app/actions/upload';
+import { validateCoupon } from '@/app/actions/coupons';
+import { addAddress } from '@/app/actions/address';
 import generatePayload from 'promptpay-qr';
+import type { Address } from '@prisma/client';
+import { toast } from 'sonner';
 
 const PROMPTPAY_NUMBER = process.env.NEXT_PUBLIC_PROMPTPAY_NUMBER || '0640297030';
 const BANK_ACCOUNT = {
@@ -28,14 +32,20 @@ interface CartItem {
   };
 }
 
-export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: CartItem[], totalAmount: number }) {
+export default function CheckoutClient({ cartItems, totalAmount, initialAddresses = [] }: { cartItems: CartItem[], totalAmount: number, initialAddresses?: Address[] }) {
   const router = useRouter();
   
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   
-  // Shipping Data
-  const [shipping, setShipping] = useState({
+  // Addresses
+  const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
+  const defaultAddressId = addresses.find(a => a.isDefault)?.id || addresses[0]?.id || null;
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(defaultAddressId);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  
+  // Add new address state
+  const [newAddress, setNewAddress] = useState({
     recipientName: '',
     phone: '',
     fullAddress: '',
@@ -43,7 +53,9 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
     district: '',
     province: '',
     postalCode: '',
+    isDefault: addresses.length === 0,
   });
+  const [isAddingAddress, setIsAddingAddress] = useState(false);
 
   // Payment Data
   const [paymentMethod, setPaymentMethod] = useState<'BANK_TRANSFER' | 'PROMPTPAY' | null>(null);
@@ -56,10 +68,49 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
   const [timeLeft, setTimeLeft] = useState(0);
   const isQrActive = showQr && timeLeft > 0;
 
+  // Coupon State
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    description: string | null;
+    discountType: string;
+    discountValue: number;
+    discountAmount: number;
+    isFreeShipping: boolean;
+  } | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+
+  const subtotal = totalAmount;
+  const shippingFee = appliedCoupon?.isFreeShipping ? 0 : 50;
+  const discountAmount = appliedCoupon?.discountAmount || 0;
+  const finalTotal = Math.max(0, subtotal + shippingFee - discountAmount);
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponInput.trim()) return;
+    setCouponLoading(true);
+    setCouponError(null);
+    try {
+      const res = await validateCoupon(couponInput.trim().toUpperCase(), subtotal);
+      if (res.success && res.coupon) {
+        setAppliedCoupon(res.coupon);
+        setCouponInput('');
+      } else {
+        setCouponError(res.error || 'โค้ดส่วนลดไม่ถูกต้อง');
+        setAppliedCoupon(null);
+      }
+    } catch {
+      setCouponError('เกิดข้อผิดพลาดในการตรวจสอบคูปอง');
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
   const qrPayload = useMemo(() => {
-    if (totalAmount <= 0) return '';
-    return generatePayload(PROMPTPAY_NUMBER, { amount: totalAmount });
-  }, [totalAmount]);
+    if (finalTotal <= 0) return '';
+    return generatePayload(PROMPTPAY_NUMBER, { amount: finalTotal });
+  }, [finalTotal]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -88,13 +139,46 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
     const file = e.target.files?.[0];
     if (file) {
       setSlipFile(file);
-      setSlipFile(file);
       setSlipPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleAddAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsAddingAddress(true);
+    try {
+      const res = await addAddress(newAddress);
+      if (res.success && res.address) {
+        toast.success('Address added');
+        setAddresses(prev => [res.address, ...prev]);
+        setSelectedAddressId(res.address.id);
+        setIsAddModalOpen(false);
+        setNewAddress({
+          recipientName: '',
+          phone: '',
+          fullAddress: '',
+          subDistrict: '',
+          district: '',
+          province: '',
+          postalCode: '',
+          isDefault: false,
+        });
+      } else {
+        toast.error(res.error || 'Failed to add address');
+      }
+    } catch {
+      toast.error('An error occurred');
+    } finally {
+      setIsAddingAddress(false);
     }
   };
 
   const handleNextToPayment = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedAddressId) {
+      alert('Please select a shipping address');
+      return;
+    }
     setStep(2);
   };
 
@@ -107,10 +191,14 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
       alert('กรุณาแนบสลิปโอนเงิน (Please upload payment slip)');
       return;
     }
+    if (!selectedAddressId) {
+      alert('Please select a shipping address');
+      return;
+    }
 
     setLoading(true);
     try {
-      setPopupAmount(totalAmount);
+      setPopupAmount(finalTotal);
       // 1. Upload Slip Image
       const formData = new FormData();
       formData.append('image', slipFile);
@@ -122,9 +210,10 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
 
       // 2. Create Order
       const res = await createOrder({
-        ...shipping,
+        addressId: selectedAddressId,
         paymentMethod,
         slipUrl,
+        couponCode: appliedCoupon?.code,
       });
 
       if (res.success) {
@@ -174,56 +263,70 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
         {/* Step 1: Shipping Address */}
         {step === 1 && (
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-            <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-brand-blue-500" />
-              Shipping Information
-            </h3>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <MapPin className="w-5 h-5 text-brand-blue-500" />
+                Shipping Information
+              </h3>
+              {addresses.length > 0 && (
+                <button 
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="text-sm font-medium text-brand-blue-600 hover:text-brand-blue-700 flex items-center gap-1 bg-brand-blue-50 px-3 py-1.5 rounded-lg transition-colors"
+                >
+                  <Plus className="w-4 h-4" /> Add Address
+                </button>
+              )}
+            </div>
             
-            <form onSubmit={handleNextToPayment} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Full Name</label>
-                  <input required type="text" value={shipping.recipientName} onChange={e => setShipping({...shipping, recipientName: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-brand-blue-500 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Phone Number</label>
-                  <input required type="tel" value={shipping.phone} onChange={e => setShipping({...shipping, phone: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-brand-blue-500 outline-none" />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Address (House No., Street, Soi)</label>
-                <textarea required rows={2} value={shipping.fullAddress} onChange={e => setShipping({...shipping, fullAddress: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-brand-blue-500 outline-none"></textarea>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Sub-district / แขวง</label>
-                  <input required type="text" value={shipping.subDistrict} onChange={e => setShipping({...shipping, subDistrict: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-brand-blue-500 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">District / เขต</label>
-                  <input required type="text" value={shipping.district} onChange={e => setShipping({...shipping, district: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-brand-blue-500 outline-none" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Province / จังหวัด</label>
-                  <input required type="text" value={shipping.province} onChange={e => setShipping({...shipping, province: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-brand-blue-500 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Postal Code</label>
-                  <input required type="text" value={shipping.postalCode} onChange={e => setShipping({...shipping, postalCode: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-brand-blue-500 outline-none" />
-                </div>
-              </div>
-
-              <div className="pt-4 flex justify-end">
-                <button type="submit" className="bg-brand-blue-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-brand-blue-700 transition">
-                  Continue to Payment
+            {addresses.length === 0 ? (
+              <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                <MapPin className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                <p className="text-slate-500 mb-4 font-medium">You don&apos;t have any saved addresses yet.</p>
+                <button 
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium px-6 py-2.5 rounded-xl shadow-sm transition-colors"
+                >
+                  + Add New Address
                 </button>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={handleNextToPayment} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[400px] overflow-y-auto p-1">
+                  {addresses.map(address => (
+                    <label 
+                      key={address.id} 
+                      className={`relative p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                        selectedAddressId === address.id 
+                          ? 'border-brand-blue-600 bg-brand-blue-50/50' 
+                          : 'border-slate-200 hover:border-brand-blue-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <input 
+                        type="radio" 
+                        name="address" 
+                        value={address.id}
+                        checked={selectedAddressId === address.id}
+                        onChange={() => setSelectedAddressId(address.id)}
+                        className="absolute top-5 right-5 w-4 h-4 text-brand-blue-600"
+                      />
+                      <div className="pr-8">
+                        <div className="font-bold text-slate-800 flex items-center gap-2">
+                          {address.recipientName}
+                          {address.isDefault && <span className="bg-slate-200 text-slate-600 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded">Default</span>}
+                        </div>
+                        <p className="text-sm text-slate-600 font-mono mt-1">{address.phone}</p>
+                        <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                          {address.fullAddress}<br/>
+                          {address.subDistrict}, {address.district}<br/>
+                          {address.province} {address.postalCode}
+                        </p>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+
+              </form>
+            )}
           </div>
         )}
 
@@ -318,7 +421,7 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
 
                           {/* Details below graphic */}
                           <div className="text-center w-full px-6 pt-4 mt-2">
-                            <p className="font-bold text-3xl mb-1 tracking-tight text-slate-800">฿{totalAmount.toLocaleString()}</p>
+                            <p className="font-bold text-3xl mb-1 tracking-tight text-slate-800">฿{finalTotal.toLocaleString()}</p>
                           </div>
                         </div>
                       )}
@@ -426,19 +529,92 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
           ))}
         </div>
 
-        <div className="border-t border-slate-100 pt-4 space-y-3">
+        <div className="border-t border-slate-100 pt-4 space-y-4">
+          {/* Coupon Section */}
+          {step === 1 && (
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <label className="block text-xs font-semibold text-slate-700 uppercase mb-2 flex items-center gap-1.5">
+                <Ticket className="w-4 h-4 text-brand-blue-600" />
+                โค้ดส่วนลด (Coupon & Voucher)
+              </label>
+              {!appliedCoupon ? (
+                <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="กรอกรหัสส่วนลด..."
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm uppercase font-bold focus:outline-none focus:border-brand-blue-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={couponLoading || !couponInput.trim()}
+                    className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition disabled:opacity-50 flex items-center gap-1 shrink-0"
+                  >
+                    {couponLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    ใช้โค้ด
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg text-emerald-800 text-sm">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <span className="font-bold uppercase tracking-wider">{appliedCoupon.code}</span>
+                      <span className="text-xs text-emerald-600 ml-2 block sm:inline">
+                        ({appliedCoupon.description || (appliedCoupon.isFreeShipping ? 'ส่งฟรี' : `ลด ฿${appliedCoupon.discountAmount}`)})
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAppliedCoupon(null)}
+                    className="text-emerald-600 hover:text-emerald-800 p-1"
+                    title="Remove Coupon"
+                  >
+                    <XCircle className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+              {couponError && <p className="text-xs text-rose-500 mt-1.5 font-medium">{couponError}</p>}
+            </div>
+          )}
+
           <div className="flex justify-between text-sm text-slate-600">
-            <span>Subtotal</span>
-            <span>฿{totalAmount.toLocaleString()}</span>
+            <span>Subtotal (ราคาสินค้า)</span>
+            <span>฿{subtotal.toLocaleString('th-TH')}</span>
           </div>
           <div className="flex justify-between text-sm text-slate-600">
-            <span>Shipping</span>
-            <span className="text-green-600 font-medium">Free</span>
+            <span>Shipping (ค่าจัดส่ง)</span>
+            {shippingFee === 0 ? (
+              <span className="text-emerald-600 font-bold">ฟรี (Free)</span>
+            ) : (
+              <span>฿{shippingFee.toLocaleString('th-TH')}</span>
+            )}
           </div>
+          {discountAmount > 0 && (
+            <div className="flex justify-between text-sm text-emerald-600 font-medium">
+              <span>Discount (ส่วนลด)</span>
+              <span>-฿{discountAmount.toLocaleString('th-TH')}</span>
+            </div>
+          )}
           <div className="flex justify-between font-bold text-xl pt-3 border-t border-slate-100 text-slate-800">
-            <span>Total</span>
-            <span className="text-brand-blue-600">฿{totalAmount.toLocaleString()}</span>
+            <span>Total (ยอดสุทธิ)</span>
+            <span className="text-brand-blue-600">฿{finalTotal.toLocaleString('th-TH')}</span>
           </div>
+
+          {step === 1 && (
+            <div className="pt-4 mt-2">
+              <button 
+                type="button"
+                onClick={handleNextToPayment}
+                disabled={!selectedAddressId}
+                className="w-full bg-brand-blue-600 text-white py-4 rounded-xl font-bold hover:bg-brand-blue-700 transition disabled:opacity-50 text-lg shadow-md hover:shadow-lg focus:ring-4 focus:ring-brand-blue-500/20"
+              >
+                Continue to Payment
+              </button>
+            </div>
+          )}
 
           {step === 2 && (
             <div className="pt-4 mt-2">
@@ -486,6 +662,95 @@ export default function CheckoutClient({ cartItems, totalAmount }: { cartItems: 
             >
               ตกลง (OK)
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Add Address Modal */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-bold text-lg text-slate-900">Add New Address</h3>
+              <button 
+                onClick={() => setIsAddModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <form onSubmit={handleAddAddress} className="p-6 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Full Name *</label>
+                  <input required type="text" value={newAddress.recipientName} onChange={e => setNewAddress({...newAddress, recipientName: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Phone Number *</label>
+                  <input required type="tel" value={newAddress.phone} onChange={e => setNewAddress({...newAddress, phone: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Address (House No., Street, Soi) *</label>
+                <textarea required rows={2} value={newAddress.fullAddress} onChange={e => setNewAddress({...newAddress, fullAddress: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm"></textarea>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Sub-district / แขวง *</label>
+                  <input required type="text" value={newAddress.subDistrict} onChange={e => setNewAddress({...newAddress, subDistrict: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">District / เขต *</label>
+                  <input required type="text" value={newAddress.district} onChange={e => setNewAddress({...newAddress, district: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Province / จังหวัด *</label>
+                  <input required type="text" value={newAddress.province} onChange={e => setNewAddress({...newAddress, province: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Postal Code *</label>
+                  <input required type="text" value={newAddress.postalCode} onChange={e => setNewAddress({...newAddress, postalCode: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
+                </div>
+              </div>
+
+              {addresses.length > 0 && (
+                <div className="pt-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="checkbox" 
+                      checked={newAddress.isDefault}
+                      onChange={e => setNewAddress({...newAddress, isDefault: e.target.checked})}
+                      className="w-4 h-4 text-brand-blue-600 rounded border-slate-300 focus:ring-brand-blue-500"
+                    />
+                    <span className="text-sm font-semibold text-slate-700">Set as default shipping address</span>
+                  </label>
+                </div>
+              )}
+
+              <div className="pt-4 mt-4 border-t border-slate-100 flex justify-end gap-3">
+                <button 
+                  type="button" 
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-2 font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  disabled={isAddingAddress}
+                  className="px-6 py-2 bg-brand-blue-600 text-white font-bold rounded-lg hover:bg-brand-blue-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+                >
+                  {isAddingAddress && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Save Address
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

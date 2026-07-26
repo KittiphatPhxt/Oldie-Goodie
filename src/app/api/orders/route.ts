@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     const userId = searchParams.get('userId');
     const status = searchParams.get('status');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (userId) where.userId = userId;
     if (status && status !== 'ALL') where.status = status;
 
@@ -16,12 +16,13 @@ export async function GET(request: NextRequest) {
       where,
       orderBy: { createdAt: 'desc' },
       include: {
-        items: {
+        orderItems: {
           include: {
             product: true,
           },
         },
         payment: true,
+        address: true,
         user: {
           select: { name: true, email: true },
         },
@@ -33,12 +34,13 @@ export async function GET(request: NextRequest) {
       count: orders.length,
       data: orders,
     }, { status: 200 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('API Error [GET /api/orders]:', error);
+    const message = error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json({
       success: false,
       error: 'Failed to fetch orders',
-      details: error.message,
+      details: message,
     }, { status: 500 });
   }
 }
@@ -58,38 +60,53 @@ export async function POST(request: NextRequest) {
 
     // สร้าง Order ในฐานข้อมูลผ่าน Prisma Transaction
     const order = await prisma.$transaction(async (tx) => {
-      // 1. สร้างออเดอร์หลัก
+      // 1. สร้างที่อยู่
+      const address = await tx.address.create({
+        data: {
+          userId,
+          recipientName: 'API User',
+          phone: '0000000000',
+          fullAddress: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress),
+          subDistrict: '-',
+          district: '-',
+          province: '-',
+          postalCode: '00000',
+        },
+      });
+
+      // 2. สร้างออเดอร์หลัก
       const newOrder = await tx.order.create({
         data: {
           userId,
+          addressId: address.id,
           status: 'PENDING',
           totalAmount: parseFloat(totalAmount),
-          shippingCost: shippingCost ? parseFloat(shippingCost) : 0,
-          shippingAddress: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress),
-          items: {
-            create: items.map((item: any) => ({
+          shippingFee: shippingCost ? parseFloat(shippingCost) : 0,
+          orderItems: {
+            create: items.map((item: { productId: string; quantity?: string | number; price: string | number; size?: string; color?: string }) => ({
               productId: item.productId,
-              quantity: parseInt(item.quantity) || 1,
-              price: parseFloat(item.price),
+              quantity: parseInt(String(item.quantity || 1)) || 1,
+              price: parseFloat(String(item.price)),
               size: item.size || null,
               color: item.color || null,
             })),
           },
           payment: {
             create: {
-              method: paymentMethod || 'PROMPTPAY',
+              provider: paymentMethod || 'PROMPTPAY',
               status: 'PENDING',
               amount: parseFloat(totalAmount),
             },
           },
         },
         include: {
-          items: true,
+          orderItems: true,
           payment: true,
+          address: true,
         },
       });
 
-      // 2. ตัดสต๊อกสินค้า
+      // 3. ตัดสต๊อกสินค้า
       for (const item of items) {
         if (item.productId && item.quantity) {
           await tx.product.update({
@@ -110,12 +127,13 @@ export async function POST(request: NextRequest) {
       message: 'Order created successfully via API',
       data: order,
     }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('API Error [POST /api/orders]:', error);
+    const message = error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json({
       success: false,
       error: 'Failed to create order',
-      details: error.message,
+      details: message,
     }, { status: 500 });
   }
 }

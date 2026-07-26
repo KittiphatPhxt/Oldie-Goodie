@@ -23,7 +23,6 @@ export default async function AdminCustomersPage() {
       _count: {
         select: {
           orders: true,
-          reviews: true,
         },
       },
     },

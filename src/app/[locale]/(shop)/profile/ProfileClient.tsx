@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Camera, Mail, Phone, User, CheckCircle2, Plus, Edit2, ShieldCheck } from 'lucide-react';
+import { Camera, Mail, Phone, User, CheckCircle2, Plus, Edit2, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { updateProfile } from '@/app/actions/profile';
 import { uploadProfileImage } from '@/app/actions/upload';
@@ -10,6 +10,7 @@ import { useSession } from 'next-auth/react';
 
 interface ProfileClientProps {
   user?: {
+    id?: string;
     name?: string | null;
     email?: string | null;
     username?: string | null;
@@ -26,7 +27,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
   
   const [username, setUsername] = useState(defaultUsername);
   const [fullName, setFullName] = useState(user?.name || '');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(user?.phone || '');
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(user?.image || '');
@@ -57,9 +58,10 @@ export default function ProfileClient({ user }: ProfileClientProps) {
       } else {
         toast.error(res.error || 'Failed to upload photo');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      toast.error(`Error: ${error.message || 'An error occurred during upload'}`);
+      const message = error instanceof Error ? error.message : 'An error occurred during upload';
+      toast.error(`Error: ${message}`);
     } finally {
       setIsUploadingPhoto(false);
     }
@@ -85,7 +87,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
       } else {
         toast.error(res.error || 'Failed to update profile');
       }
-    } catch (error) {
+    } catch {
       toast.error('An error occurred');
     } finally {
       setIsLoading(false);
@@ -112,6 +114,34 @@ export default function ProfileClient({ user }: ProfileClientProps) {
         <div className="xl:col-span-2 space-y-6">
           <form onSubmit={handleSave} className="space-y-6">
             
+            {/* Customer UID */}
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-slate-700">Customer UID (รหัสประจำตัวลูกค้า)</label>
+              <div className="flex items-center justify-between p-4 bg-amber-50/80 border border-amber-200 rounded-xl shadow-2xs">
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <div className="w-10 h-10 rounded-lg bg-amber-500 text-white flex items-center justify-center font-black shrink-0 text-xs tracking-wider">
+                    UID
+                  </div>
+                  <div className="truncate">
+                    <div className="text-sm font-mono font-extrabold text-amber-950 truncate select-all">{user?.id || 'N/A'}</div>
+                   
+                  </div>
+                </div>
+                <button 
+                  type="button" 
+                  onClick={() => {
+                    if (user?.id) {
+                      navigator.clipboard.writeText(user.id);
+                      toast.success('คัดลอก Customer UID เรียบร้อยแล้ว!');
+                    }
+                  }}
+                  className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all shrink-0 ml-2 cursor-pointer flex items-center gap-1.5 active:scale-95"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy UID
+                </button>
+              </div>
+            </div>
+
             {/* Username Editable */}
             <div className="space-y-2">
               <label className="block text-sm font-semibold text-slate-700">Username</label>

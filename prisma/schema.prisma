@@ -25,7 +25,6 @@ model User {
   orders          Order[]
   addresses       Address[]
   cartItems       CartItem[]
-  reviews         Review[]
   notifications   Notification[]
 }
 
@@ -77,7 +76,11 @@ model Product {
   
   orderItems    OrderItem[]
   cartItems     CartItem[]
-  reviews       Review[]
+
+  @@index([categoryId])
+  @@index([price])
+  @@index([createdAt])
+  @@index([categoryId, price])
 }
 
 model CartItem {
@@ -99,11 +102,20 @@ model Order {
   address         Address?    @relation(fields: [addressId], references: [id])
   totalAmount     Float
   status          String      @default("PENDING") // PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+  trackingNo      String?
+  shippingProvider String?
+  discountAmount   Float       @default(0)
+  shippingFee      Float       @default(50)
+  couponCode       String?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   
   orderItems      OrderItem[]
   payment         Payment?
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model OrderItem {
@@ -131,26 +143,45 @@ model Payment {
   updatedAt     DateTime @updatedAt
 }
 
-model Review {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  rating    Int      // 1 to 5
-  comment   String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
 model Notification {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String   // 'promotion', 'order', 'system'
+  type      String   // 'promotion', 'order', 'system', 'announcement'
   title     String
   message   String
   isRead    Boolean  @default(false)
   link      String?
   createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
 }
+
+model Coupon {
+  id            String    @id @default(cuid())
+  code          String    @unique // e.g. "FREESHIP99", "SAVE50", "NEWYEAR10"
+  description   String?   // e.g. "ซื้อครบ 99 บาท ส่งฟรี", "ลด 50 บาท ไม่มีขั้นต่ำ"
+  discountType  String    // 'FIXED' (ลดเป็นบาท), 'PERCENTAGE' (ลดเป็น %), 'FREE_SHIPPING' (ส่งฟรี)
+  discountValue Float     // e.g. 50 (FIXED), 10 (PERCENTAGE), 0 (FREE_SHIPPING)
+  minSpend      Float     @default(0) // 0 = ไม่มีขั้นต่ำ, 99 = ซื้อครบ 99 บาท
+  maxSpend      Float?    // ปริมาณลดสูงสุดกรณีลดเป็น %
+  maxUses       Int       @default(100) // สิทธิ์ทั้งหมด
+  usedCount     Int       @default(0)   // ถูกใช้ไปแล้ว
+  isActive      Boolean   @default(true)
+  expiresAt     DateTime? // วันและเวลาหมดอายุ
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model PopupBanner {
+  id          String   @id @default(cuid())
+  title       String   // e.g. "⚡ PAYDAY เงินออก ช้อปเลย!"
+  description String?  // e.g. "รับฟรี! ออเดอร์แรก ส่งฟรีขั้นต่ำ 0 บาท พร้อมโค้ดส่วนลดพิเศษ"
+  imageUrl    String?  // e.g. "/images/banners/payday.png" (Optional image)
+  linkUrl     String?  // e.g. "/products" or "/cart" (Target URL when clicking button/image)
+  buttonText  String?  @default("ช้อปเลย >") // CTA Button text
+  isActive    Boolean  @default(true) // เปิด/ปิดใช้งาน
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+

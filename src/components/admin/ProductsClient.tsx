@@ -5,6 +5,7 @@ import { Edit, Trash2, Plus, X, Image as ImageIcon, Loader2 } from 'lucide-react
 import Image from 'next/image';
 import { createProduct, updateProduct, deleteProduct } from '@/app/actions/admin';
 import { uploadProductImage } from '@/app/actions/upload';
+import { toast } from 'sonner';
 
 interface Category {
   id: string;
@@ -26,6 +27,9 @@ interface Product {
   categoryId: string;
   category: Category;
   discountBadge: string | null;
+  _count?: {
+    orderItems: number;
+  };
 }
 
 const DEFAULT_SIZES: Record<string, number | string> = { S: 0, M: 0, L: 0, XL: 0, '2XL': 0, '3XL': 0, 'Free Size': 0 };
@@ -117,9 +121,11 @@ export default function ProductsClient({
       const res = await uploadProductImage(data);
       if (res?.url) {
         setFormData((prev) => ({ ...prev, imageUrl: res.url }));
+      } else {
+        toast.error('Failed to upload image');
       }
     } catch (err) {
-      alert('Failed to upload image');
+      toast.error('Failed to upload image');
     } finally {
       setUploading(false);
     }
@@ -169,9 +175,10 @@ export default function ProductsClient({
         });
       }
       setIsModalOpen(false);
-      window.location.reload();
+      toast.success(editingProduct ? 'Product updated successfully!' : 'Product created successfully!');
+      setTimeout(() => window.location.reload(), 1000);
     } catch (err: any) {
-      alert(err.message || 'Error saving product');
+      toast.error(err.message || 'Error saving product');
     } finally {
       setLoading(false);
     }
@@ -180,10 +187,15 @@ export default function ProductsClient({
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this product?')) return;
     try {
-      await deleteProduct(id);
-      setProducts(products.filter((p) => p.id !== id));
+      const res = await deleteProduct(id);
+      if (res.success) {
+        setProducts(products.filter((p) => p.id !== id));
+        toast.success('Product deleted successfully');
+      } else {
+        toast.error(res.error || 'Failed to delete product');
+      }
     } catch (err: any) {
-      alert(err.message || 'Failed to delete product');
+      toast.error('Failed to delete product');
     }
   };
 
@@ -271,8 +283,8 @@ export default function ProductsClient({
                         </button>
                         <button
                           onClick={() => handleDelete(product.id)}
-                          className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                          title="Delete"
+                          className="p-2 rounded-lg transition-colors text-slate-500 hover:text-rose-600 hover:bg-rose-50"
+                          title="Delete product"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

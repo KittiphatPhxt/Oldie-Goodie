@@ -13,7 +13,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
   // Fetch latest user data from DB to ensure it's always up to date
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, email: true, username: true, image: true, role: true }
+    select: { id: true, name: true, email: true, username: true, image: true, role: true }
   });
 
   if (!dbUser) {
@@ -38,9 +38,12 @@ export default async function ProfileLayout({ children }: { children: React.Reac
                   dbUser.name?.charAt(0) || dbUser.email?.charAt(0).toUpperCase() || 'U'
                 )}
               </div>
-              <div className="overflow-hidden">
+              <div className="overflow-hidden w-full">
                 <div className="font-bold text-slate-900 truncate text-base">{dbUser.name || 'Member'}</div>
-                <div className="text-xs text-slate-500 truncate mb-1">{dbUser.email}</div>
+                <div className="text-xs text-slate-500 truncate mb-1.5">{dbUser.email}</div>
+                <div className="text-[11px] font-mono font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200 truncate mb-2" title="Customer UID">
+                  UID: {dbUser.id}
+                </div>
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-brand-blue-50 text-brand-blue-600 px-2 py-0.5 rounded-full border border-brand-blue-100">
                   <ShieldCheck className="w-3 h-3" /> Verified Member
                 </span>

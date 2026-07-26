@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Edit, Trash2, Plus, X, Loader2 } from 'lucide-react';
 import { createCategory, updateCategory, deleteCategory } from '@/app/actions/admin';
+import { toast } from 'sonner';
 
 interface Category {
   id: string;
@@ -44,9 +45,10 @@ export default function CategoriesClient({ initialCategories }: { initialCategor
         await createCategory(formData);
       }
       setIsModalOpen(false);
-      window.location.reload();
+      toast.success(editingCategory ? 'Category updated successfully!' : 'Category created successfully!');
+      setTimeout(() => window.location.reload(), 1000);
     } catch (err: any) {
-      alert(err.message || 'Error saving category');
+      toast.error(err.message || 'Error saving category');
     } finally {
       setLoading(false);
     }
@@ -57,8 +59,9 @@ export default function CategoriesClient({ initialCategories }: { initialCategor
     try {
       await deleteCategory(id);
       setCategories(categories.filter((c) => c.id !== id));
+      toast.success('Category deleted successfully!');
     } catch (err: any) {
-      alert(err.message || 'Failed to delete category');
+      toast.error(err.message || 'Failed to delete category');
     }
   };
 
@@ -114,8 +117,9 @@ export default function CategoriesClient({ initialCategories }: { initialCategor
                       </button>
                       <button
                         onClick={() => handleDelete(category.id)}
-                        className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                        title="Delete"
+                        disabled={category._count.products > 0}
+                        className={`p-2 rounded-lg transition-colors ${category._count.products > 0 ? 'text-slate-300 cursor-not-allowed' : 'text-slate-500 hover:text-rose-600 hover:bg-rose-50'}`}
+                        title={category._count.products > 0 ? 'Cannot delete category with products' : 'Delete'}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

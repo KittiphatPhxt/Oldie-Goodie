@@ -13,7 +13,7 @@ export default async function ProfilePage() {
   // Fetch the latest user data from the database
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, email: true, username: true, image: true }
+    select: { id: true, name: true, email: true, username: true, image: true, phone: true }
   });
 
   if (!dbUser) {

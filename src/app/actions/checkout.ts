@@ -3,17 +3,21 @@
 import { auth } from '@/auth';
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { validateCoupon } from './coupons';
+import { createSystemNotification } from './notifications';
 
 export async function createOrder(data: {
-  recipientName: string;
-  phone: string;
-  fullAddress: string;
-  subDistrict: string;
-  district: string;
-  province: string;
-  postalCode: string;
+  addressId?: string;
+  recipientName?: string;
+  phone?: string;
+  fullAddress?: string;
+  subDistrict?: string;
+  district?: string;
+  province?: string;
+  postalCode?: string;
   paymentMethod: 'PROMPTPAY' | 'BANK_TRANSFER';
   slipUrl: string;
+  couponCode?: string;
 }) {
   try {
     const session = await auth();
@@ -32,37 +36,72 @@ export async function createOrder(data: {
       return { success: false, error: 'Cart is empty' };
     }
 
-    // 2. Calculate total amount
-    const totalAmount = cartItems.reduce((total, item) => {
+    // 2. Calculate subtotal
+    const subtotal = cartItems.reduce((total, item) => {
       return total + (item.product.price * item.quantity);
     }, 0);
 
+    let discountAmount = 0;
+    let shippingFee = 50;
+    let validCouponCode: string | null = null;
+
+    if (data.couponCode) {
+      const couponRes = await validateCoupon(data.couponCode, subtotal);
+      if (couponRes.success && couponRes.coupon) {
+        validCouponCode = couponRes.coupon.code;
+        discountAmount = couponRes.coupon.discountAmount;
+        if (couponRes.coupon.isFreeShipping) {
+          shippingFee = 0;
+        }
+      }
+    }
+
+    const totalAmount = Math.max(0, subtotal + shippingFee - discountAmount);
+
     // 3. Use transaction to create Address, Order, OrderItem, Payment, and clear Cart
     const order = await prisma.$transaction(async (tx) => {
-      // 3.1 Create Address
-      const address = await tx.address.create({
-        data: {
-          userId,
-          recipientName: data.recipientName,
-          phone: data.phone,
-          fullAddress: data.fullAddress,
-          subDistrict: data.subDistrict,
-          district: data.district,
-          province: data.province,
-          postalCode: data.postalCode,
-          isDefault: true,
-        },
-      });
+      let finalAddressId = data.addressId;
+
+      if (!finalAddressId) {
+        if (!data.recipientName || !data.phone || !data.fullAddress || !data.subDistrict || !data.district || !data.province || !data.postalCode) {
+           throw new Error('Address information is required');
+        }
+        // 3.1 Create Address if not provided
+        const address = await tx.address.create({
+          data: {
+            userId,
+            recipientName: data.recipientName,
+            phone: data.phone,
+            fullAddress: data.fullAddress,
+            subDistrict: data.subDistrict,
+            district: data.district,
+            province: data.province,
+            postalCode: data.postalCode,
+            isDefault: true,
+          },
+        });
+        finalAddressId = address.id;
+      }
 
       // 3.2 Create Order
       const newOrder = await tx.order.create({
         data: {
           userId,
-          addressId: address.id,
+          addressId: finalAddressId,
           totalAmount,
+          discountAmount,
+          shippingFee,
+          couponCode: validCouponCode,
           status: 'PENDING',
         },
       });
+
+      if (validCouponCode) {
+        await tx.coupon.update({
+          where: { code: validCouponCode },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
 
       // 3.3 Create Order Items
       for (const item of cartItems) {
@@ -103,14 +142,24 @@ export async function createOrder(data: {
         where: { userId },
       });
 
+      // 3.6 Create Notification for User
+      await createSystemNotification({
+        userId,
+        title: '📦 คำสั่งซื้อใหม่ # ' + newOrder.id.slice(-6).toUpperCase(),
+        message: `รับคำสั่งซื้อเรียบร้อยแล้ว ยอดสุทธิ ฿${totalAmount.toLocaleString('th-TH')} กำลังตรวจสอบสลิปโอนเงินครับ`,
+        link: '/orders',
+        type: 'order',
+      });
+
       return newOrder;
     });
 
     revalidatePath('/', 'layout');
     
     return { success: true, orderId: order.id };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error creating order:', error);
-    return { success: false, error: error.message || 'Failed to place order' };
+    const message = error instanceof Error ? error.message : 'Failed to place order';
+    return { success: false, error: message };
   }
 }

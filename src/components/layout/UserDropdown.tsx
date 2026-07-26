@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
-import { User, LogOut, Package, ShieldCheck } from 'lucide-react';
+import { User, LogOut, ShieldCheck, Copy } from 'lucide-react';
+import { toast } from 'sonner';
 
-export default function UserDropdown({ user }: { user: any }) {
+export default function UserDropdown({ user }: { user: { id?: string; name?: string | null; email?: string | null; image?: string | null; role?: string; username?: string | null } }) {
   const [isOpen, setIsOpen] = useState(false);
 
   const displayName = user.username || (user.email ? user.email.split('@')[0] : user.name) || 'Member';
@@ -29,7 +30,26 @@ export default function UserDropdown({ user }: { user: any }) {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-slate-100 py-1 text-slate-800 z-50">
+        <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-100 py-1 text-slate-800 z-50 animate-in fade-in zoom-in-95 duration-150">
+          {user.id && (
+            <div className="px-4 py-2 border-b border-slate-100 bg-slate-50/70 mb-1 flex items-center justify-between gap-2">
+              <div className="overflow-hidden">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Customer UID</div>
+                <div className="text-xs font-mono font-bold text-amber-700 truncate">{user.id}</div>
+              </div>
+              <button 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigator.clipboard.writeText(user.id!);
+                  toast.success('คัดลอก Customer UID เรียบร้อยแล้ว!');
+                }}
+                className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-100/50 rounded-lg transition-colors cursor-pointer shrink-0 active:scale-90"
+                title="Copy UID"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           <Link 
             href="/profile" 
             onClick={() => setIsOpen(false)}
@@ -37,7 +57,7 @@ export default function UserDropdown({ user }: { user: any }) {
           >
             <User className="w-4 h-4 text-slate-500" /> My Profile
           </Link>
-          {['ADMIN', 'MANAGER', 'STAFF'].includes(user.role) && (
+          {user.role && ['ADMIN', 'MANAGER', 'STAFF'].includes(user.role) && (
             <Link 
               href="/admin" 
               onClick={() => setIsOpen(false)}

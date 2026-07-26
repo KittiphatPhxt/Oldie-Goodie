@@ -40,6 +40,7 @@ export default function ProductClient({ product }: { product: any }) {
       const res = await addToCart(product.id, quantity, selectedSize, selectedColor);
       if (res.success) {
         toast.success(`${quantity} x ${product.name} added to cart!`);
+        router.push('/cart');
       } else if (res.requireLogin) {
         toast.error('Please login to add items to your cart.');
         router.push('/sign-in?callbackUrl=/products/' + product.id);
@@ -59,10 +60,10 @@ export default function ProductClient({ product }: { product: any }) {
     try {
       const res = await addToCart(product.id, quantity, selectedSize, selectedColor);
       if (res.success) {
-        router.push('/checkout');
+        router.push('/cart');
       } else if (res.requireLogin) {
-        toast.error('Please login to continue checkout.');
-        router.push('/sign-in?callbackUrl=/checkout');
+        toast.error('Please login to continue.');
+        router.push('/sign-in?callbackUrl=/cart');
       } else {
         toast.error(res.error || 'Failed to add to cart');
       }

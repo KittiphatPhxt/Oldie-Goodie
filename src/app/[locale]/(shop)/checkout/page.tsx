@@ -25,6 +25,14 @@ export default async function CheckoutPage() {
     orderBy: { id: 'asc' },
   });
 
+  const addresses = await prisma.address.findMany({
+    where: { userId: session.user.id },
+    orderBy: [
+      { isDefault: 'desc' },
+      { id: 'desc' }
+    ]
+  });
+
   const totalAmount = cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
 
   let qrPayload = '';
@@ -34,7 +42,7 @@ export default async function CheckoutPage() {
     <div className="py-12 bg-slate-50 min-h-screen">
       <div className="container mx-auto px-4">
         <h1 className="text-3xl font-extrabold text-slate-800 mb-8 text-center tracking-tight">Checkout</h1>
-        <CheckoutClient cartItems={cartItems as any} totalAmount={totalAmount} />
+        <CheckoutClient cartItems={cartItems as any} totalAmount={totalAmount} initialAddresses={addresses} />
       </div>
     </div>
   );

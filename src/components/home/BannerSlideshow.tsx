@@ -41,7 +41,7 @@ export default function BannerSlideshow() {
   const prevSlide = () => setCurrentIndex((prev) => (prev - 1 + BANNERS.length) % BANNERS.length);
 
   return (
-    <div className="relative w-full h-full rounded-sm overflow-hidden group col-span-2">
+    <div className="relative w-full h-full rounded-sm overflow-hidden group">
       {/* Slides */}
       <div 
         className="flex h-full w-full transition-transform duration-500 ease-out"
@@ -53,7 +53,7 @@ export default function BannerSlideshow() {
               src={banner.imageUrl} 
               alt={banner.title} 
               fill 
-              sizes="(max-width: 768px) 100vw, 66vw"
+              sizes="100vw"
               className="object-cover"
               priority={banner.id === 1}
             />

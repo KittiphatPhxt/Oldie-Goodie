@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShoppingCart, Search, Bell, HelpCircle } from 'lucide-react';
+import { ShoppingCart, HelpCircle } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import LanguageSwitcher from './LanguageSwitcher';
 import { auth } from '@/auth';
@@ -10,14 +10,14 @@ import MobileMenu from './MobileMenu';
 
 export default async function Navbar() {
   const session = await auth();
-  let user = session?.user as any;
+  let user = session?.user as { id?: string; name?: string | null; email?: string | null; image?: string | null; role?: string; username?: string | null } | undefined;
 
   let cartItemCount = 0;
 
   if (user?.id) {
     const dbUser = await prisma.user.findUnique({ 
       where: { id: user.id },
-      select: { name: true, email: true, username: true, image: true, role: true }
+      select: { id: true, name: true, email: true, username: true, image: true, role: true }
     });
     if (dbUser) {
       user = { ...user, ...dbUser };
@@ -46,7 +46,6 @@ export default async function Navbar() {
         <div className="flex gap-4 items-center">
           <LanguageSwitcher />
           <span className="border-l border-brand-blue-400/50"></span>
-          <NotificationDropdown />
           <Link href="/help" className="hover:text-white transition-colors flex items-center gap-1">
             <HelpCircle className="w-4 h-4" /> {t('help')}
           </Link>
@@ -64,7 +63,7 @@ export default async function Navbar() {
       </div>
 
       {/* Main Bar */}
-      <div className="container mx-auto px-4 py-4 md:py-5 flex items-center justify-between md:justify-start gap-4 md:gap-8">
+      <div className="container mx-auto px-4 py-4 md:py-5 flex items-center justify-between gap-4">
         
         {/* Mobile Menu Trigger & Logo */}
         <div className="flex items-center gap-3 md:gap-4 shrink-0">
@@ -74,21 +73,9 @@ export default async function Navbar() {
           </Link>
         </div>
 
-        {/* Search Bar - Shopee Style (Desktop) */}
-        <div className="flex-1 flex flex-col hidden md:flex">
-          <div className="flex w-full bg-white rounded-xl overflow-hidden shadow-sm p-1.5 focus-within:ring-2 focus-within:ring-white/50 transition-all">
-            <input 
-              type="text" 
-              className="flex-1 px-4 py-2 text-slate-800 text-sm outline-none bg-transparent"
-            />
-            <button className="bg-brand-blue-600 text-white px-7 py-2 rounded-lg hover:bg-brand-blue-700 transition-colors shadow-sm flex items-center justify-center">
-              <Search className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Cart Icon */}
-        <div className="shrink-0 flex items-center pr-2">
+        {/* Notifications & Cart Icons */}
+        <div className="shrink-0 flex items-center gap-1 md:gap-2 pr-1 md:pr-2">
+          <NotificationDropdown iconOnly />
           <Link href="/cart" className="relative p-2 text-white hover:text-brand-blue-100 transition-colors group flex items-center">
             <ShoppingCart className="w-7 h-7 md:w-8 md:h-8 group-hover:scale-110 transition-transform" />
             {cartItemCount > 0 && (

@@ -1,9 +1,10 @@
+/* eslint-disable @next/next/no-img-element, @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Package, Tags, ShoppingBag, LogOut, Menu, X, Users, ShieldCheck, User, Store } from 'lucide-react';
+import { LayoutDashboard, Package, Tags, ShoppingBag, Menu, X, Users, ShieldCheck, User, Store, Ticket, Bell, Megaphone } from 'lucide-react';
 
 export default function AdminSidebar({ user }: { user: any }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -15,6 +16,9 @@ export default function AdminSidebar({ user }: { user: any }) {
     { name: 'Categories', href: '/admin/categories', icon: Tags },
     { name: 'Orders', href: '/admin/orders', icon: ShoppingBag },
     { name: 'Customers', href: '/admin/customers', icon: Users },
+    { name: 'Coupons', href: '/admin/coupons', icon: Ticket },
+    { name: 'Notifications', href: '/admin/notifications', icon: Bell },
+    { name: 'Popup Banners', href: '/admin/banners', icon: Megaphone },
     { name: 'Staff Roles', href: '/admin/roles', icon: ShieldCheck },
   ];
 

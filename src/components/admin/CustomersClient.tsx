@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Users, Eye, ShoppingBag, MapPin, Calendar, Phone, Mail, X, DollarSign, Award, Clock } from 'lucide-react';
-import Image from 'next/image';
+import { Users, Eye, ShoppingBag, MapPin, Calendar, Phone, Mail, X, Copy } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface Address {
   id: string;
@@ -48,7 +48,6 @@ interface Customer {
   orders: Order[];
   _count?: {
     orders: number;
-    reviews: number;
   };
 }
 
@@ -154,7 +153,20 @@ export default function CustomersClient({ initialCustomers }: { initialCustomers
                           )}
                           <div>
                             <div className="font-bold text-slate-800">{customer.name || 'Anonymous User'}</div>
-                            <div className="text-xs text-slate-400">ID: #{customer.id.slice(0, 8)}</div>
+                            <div className="text-[11px] font-mono font-bold text-amber-700 flex items-center gap-1 mt-0.5">
+                              UID: {customer.id}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigator.clipboard.writeText(customer.id);
+                                  toast.success('คัดลอก UID เรียบร้อยแล้ว!');
+                                }}
+                                title="Copy UID"
+                                className="text-amber-600 hover:text-amber-800 p-0.5 rounded transition-colors cursor-pointer active:scale-90"
+                              >
+                                <Copy className="w-3 h-3" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -231,9 +243,22 @@ export default function CustomersClient({ initialCustomers }: { initialCustomers
                       {selectedCustomer.role}
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-500 flex items-center gap-3 mt-1">
+                  <p className="text-xs text-slate-500 flex flex-wrap items-center gap-3 mt-1.5">
                     <span className="flex items-center gap-1"><Mail className="w-3 h-3 text-slate-400" />{selectedCustomer.email}</span>
                     {selectedCustomer.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3 text-slate-400" />{selectedCustomer.phone}</span>}
+                    <span className="flex items-center gap-1.5 font-mono text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      UID: {selectedCustomer.id}
+                      <button 
+                        onClick={() => {
+                          navigator.clipboard.writeText(selectedCustomer.id);
+                          toast.success('คัดลอก UID เรียบร้อยแล้ว!');
+                        }}
+                        className="hover:text-amber-900 transition-colors cursor-pointer active:scale-90"
+                        title="Copy UID"
+                      >
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </span>
                   </p>
                 </div>
               </div>
