@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # 🗄️ PostgreSQL Database Service
+  postgres:
+    image: postgres:16-alpine
+    container_name: oldie-goodie-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: oldie_goodie_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - oldie-goodie-net
+
+  # 🖥️ pgAdmin - Web UI สำหรับจัดการฐานข้อมูล (ทางเลือกเสริม เปิดเข้าผ่าน http://localhost:5050)
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: oldie-goodie-pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@oldiegoodie.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - oldie-goodie-net
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  oldie-goodie-net:
+    driver: bridge

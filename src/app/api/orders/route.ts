@@ -1,1 +1,121 @@
-export async function GET() { return new Response('OK', { status: 200 }); }
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+
+// GET /api/orders - ดึงประวัติรายการออเดอร์ทั้งหมด (รองรับกรองตาม userId หรือสถานะ)
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId');
+    const status = searchParams.get('status');
+
+    const where: any = {};
+    if (userId) where.userId = userId;
+    if (status && status !== 'ALL') where.status = status;
+
+    const orders = await prisma.order.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        items: {
+          include: {
+            product: true,
+          },
+        },
+        payment: true,
+        user: {
+          select: { name: true, email: true },
+        },
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      count: orders.length,
+      data: orders,
+    }, { status: 200 });
+  } catch (error: any) {
+    console.error('API Error [GET /api/orders]:', error);
+    return NextResponse.json({
+      success: false,
+      error: 'Failed to fetch orders',
+      details: error.message,
+    }, { status: 500 });
+  }
+}
+
+// POST /api/orders - สร้างคำสั่งซื้อผ่าน REST API (สำหรับ Mobile App หรือ 3rd Party)
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { userId, items, shippingAddress, paymentMethod, totalAmount, shippingCost } = body;
+
+    if (!userId || !items || !items.length || !shippingAddress || !totalAmount) {
+      return NextResponse.json({
+        success: false,
+        error: 'Missing required fields: userId, items, shippingAddress, totalAmount',
+      }, { status: 400 });
+    }
+
+    // สร้าง Order ในฐานข้อมูลผ่าน Prisma Transaction
+    const order = await prisma.$transaction(async (tx) => {
+      // 1. สร้างออเดอร์หลัก
+      const newOrder = await tx.order.create({
+        data: {
+          userId,
+          status: 'PENDING',
+          totalAmount: parseFloat(totalAmount),
+          shippingCost: shippingCost ? parseFloat(shippingCost) : 0,
+          shippingAddress: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress),
+          items: {
+            create: items.map((item: any) => ({
+              productId: item.productId,
+              quantity: parseInt(item.quantity) || 1,
+              price: parseFloat(item.price),
+              size: item.size || null,
+              color: item.color || null,
+            })),
+          },
+          payment: {
+            create: {
+              method: paymentMethod || 'PROMPTPAY',
+              status: 'PENDING',
+              amount: parseFloat(totalAmount),
+            },
+          },
+        },
+        include: {
+          items: true,
+          payment: true,
+        },
+      });
+
+      // 2. ตัดสต๊อกสินค้า
+      for (const item of items) {
+        if (item.productId && item.quantity) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: {
+              stock: { decrement: parseInt(item.quantity) },
+              soldCount: { increment: parseInt(item.quantity) },
+            },
+          });
+        }
+      }
+
+      return newOrder;
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: 'Order created successfully via API',
+      data: order,
+    }, { status: 201 });
+  } catch (error: any) {
+    console.error('API Error [POST /api/orders]:', error);
+    return NextResponse.json({
+      success: false,
+      error: 'Failed to create order',
+      details: error.message,
+    }, { status: 500 });
+  }
+}
