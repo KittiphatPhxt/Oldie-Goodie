@@ -69,8 +69,13 @@ export default async function Navbar() {
         {/* Mobile Menu Trigger & Logo */}
         <div className="flex items-center gap-3 md:gap-4 shrink-0">
           <MobileMenu user={user} />
-          <Link href="/" className="text-2xl md:text-3xl font-extrabold tracking-tighter text-white flex items-center gap-2">
-            Oldie<span className="text-brand-blue-100">Goodie</span>
+          <Link href="/" className="text-2xl md:text-3xl font-extrabold tracking-tighter text-white flex items-center gap-2.5 group">
+            <img 
+              src="/images/icons/Oldie_Logo.png" 
+              alt="Oldie Goodie Logo" 
+              className="w-8 h-8 md:w-10 md:h-10 object-contain drop-shadow-md group-hover:scale-105 transition-transform shrink-0 rounded-lg" 
+            />
+            <span>Oldie<span className="text-brand-blue-100">Goodie</span></span>
           </Link>
         </div>
 

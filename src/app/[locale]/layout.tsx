@@ -21,8 +21,42 @@ const font = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Oldie Goodie | Premium Second-hand Clothing",
-  description: "Find the best vintage and streetwear clothing at Oldie Goodie.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  title: {
+    default: "Oldie Goodie | อาณาจักรเสื้อผ้ามือสองพรีเมียม วินเทจ & สตรีทแวร์คัดเกรด",
+    template: "%s | Oldie Goodie",
+  },
+  description: "แหล่งรวมเสื้อผ้ามือสองแบรนด์เนม วินเทจ และสตรีทแวร์คัดสภาพเกรด A+ การันตีคุณภาพแท้ 100% สั่งซื้อง่าย สะดวก รวดเร็ว พร้อมโปรโมชั่นพิเศษและจัดส่งฟรีทั่วไทย!",
+  keywords: ["เสื้อผ้ามือสอง", "เสื้อวินเทจ", "สตรีทแวร์", "Oldie Goodie", "เสื้อยืดมือสอง", "เสื้อกันหนาวมือสอง", "vintage clothing", "second-hand clothing", "streetwear"],
+  authors: [{ name: "Oldie Goodie Team" }],
+  openGraph: {
+    type: "website",
+    locale: "th_TH",
+    alternateLocale: "en_US",
+    url: "/",
+    title: "Oldie Goodie | อาณาจักรเสื้อผ้ามือสองพรีเมียม วินเทจ & สตรีทแวร์คัดเกรด",
+    description: "แหล่งรวมเสื้อผ้ามือสองแบรนด์เนม วินเทจ และสตรีทแวร์คัดสภาพเกรด A+ การันตีคุณภาพแท้ 100% พร้อมโปรโมชั่นพิเศษจัดส่งฟรีทั่วไทย!",
+    siteName: "Oldie Goodie",
+    images: [
+      {
+        url: "/images/icons/Oldie_Logo.png",
+        width: 1200,
+        height: 630,
+        alt: "Oldie Goodie | Premium Second-hand Clothing",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Oldie Goodie | อาณาจักรเสื้อผ้ามือสองพรีเมียม วินเทจ & สตรีทแวร์",
+    description: "เสื้อผ้ามือสองคัดเกรด A+ แบรนด์เนม วินเทจ สตรีทแวร์ การันตีคุณภาพ 100% ส่งไวทั่วไทย",
+    images: ["/images/icons/Oldie_Logo.png"],
+  },
+  icons: {
+    icon: "/images/icons/Oldie_Logo.png",
+    shortcut: "/images/icons/Oldie_Logo.png",
+    apple: "/images/icons/Oldie_Logo.png",
+  },
 };
 
 export default async function RootLayout({

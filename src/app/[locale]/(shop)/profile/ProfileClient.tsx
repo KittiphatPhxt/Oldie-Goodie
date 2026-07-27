@@ -290,10 +290,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                     <div className="w-10 h-10 rounded-lg bg-amber-100/60 flex items-center justify-center text-amber-600 shrink-0">
                       <KeyRound className="w-5 h-5" />
                     </div>
-                    <div>
-                      <div className="text-sm font-semibold text-slate-900">รหัสผ่าน (Password)</div>
-                      <div className="text-xs text-slate-500">จัดการและเปลี่ยนรหัสผ่านเพื่อความปลอดภัย</div>
-                    </div>
+                    
                   </div>
                   
                   {!isEditingPassword && (
