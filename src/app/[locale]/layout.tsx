@@ -53,9 +53,13 @@ export const metadata: Metadata = {
     images: ["/images/icons/Oldie_Logo.png"],
   },
   icons: {
-    icon: "/images/icons/Oldie_Logo.png",
-    shortcut: "/images/icons/Oldie_Logo.png",
-    apple: "/images/icons/Oldie_Logo.png",
+    icon: [
+      { url: "/images/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/images/icons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/images/icons/android-chrome-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/images/icons/apple-touch-icon.png",
   },
 };
 
