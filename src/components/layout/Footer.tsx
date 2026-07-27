@@ -11,13 +11,8 @@ export default async function Footer() {
           
           {/* Brand Info */}
           <div className="md:col-span-1">
-            <Link href="/" className="text-2xl font-bold tracking-tighter text-brand-blue-600 dark:text-brand-blue-500 mb-4 flex items-center gap-2 group">
-              <img 
-                src="/images/icons/Oldie_Logo.png" 
-                alt="Oldie Goodie Logo" 
-                className="w-8 h-8 object-contain group-hover:scale-105 transition-transform shrink-0 rounded-lg" 
-              />
-              <span>Oldie Goodie</span>
+            <Link href="/" className="text-2xl font-bold tracking-tighter text-brand-blue-600 dark:text-brand-blue-500 mb-4 block">
+              Oldie Goodie
             </Link>
             <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
               {t('description')}
