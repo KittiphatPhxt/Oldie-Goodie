@@ -452,7 +452,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                         
                         <div className="border-t border-slate-100 pt-4 mt-2">
                           <p className="text-sm text-slate-500 mb-1">Amount to pay</p>
-                          <p className="font-bold text-2xl text-slate-800">฿{totalAmount.toLocaleString()}</p>
+                          <p className="font-bold text-2xl text-slate-800">฿{finalTotal.toLocaleString()}</p>
                         </div>
                       </div>
                     </div>

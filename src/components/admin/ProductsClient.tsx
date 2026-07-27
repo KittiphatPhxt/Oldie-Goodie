@@ -24,9 +24,12 @@ interface Product {
   material?: string | null;
   shipsFrom?: string | null;
   imageUrl: string | null;
+  images?: string | null;
   categoryId: string;
   category: Category;
   discountBadge: string | null;
+  conditionBadge?: string | null;
+  soldCount?: number;
   _count?: {
     orderItems: number;
   };
@@ -60,7 +63,10 @@ export default function ProductsClient({
     shipsFrom: 'Bangkok, Thailand',
     categoryId: categories[0]?.id || '',
     imageUrl: '',
+    images: [] as string[],
     discountBadge: '',
+    conditionBadge: ' Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)',
+    soldCount: '0',
   });
 
   const openAddModal = () => {
@@ -77,7 +83,10 @@ export default function ProductsClient({
       shipsFrom: 'Bangkok, Thailand',
       categoryId: categories[0]?.id || '',
       imageUrl: '',
+      images: [] as string[],
       discountBadge: '',
+      conditionBadge: '✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)',
+      soldCount: '0',
     });
     setIsModalOpen(true);
   };
@@ -93,6 +102,16 @@ export default function ProductsClient({
       parsedSizes['Free Size'] = product.stock;
     }
 
+    let parsedImages: string[] = [];
+    if (product.images) {
+      try {
+        parsedImages = JSON.parse(product.images);
+      } catch (e) {}
+    }
+    if (parsedImages.length === 0 && product.imageUrl) {
+      parsedImages = [product.imageUrl];
+    }
+
     setFormData({
       name: product.name,
       description: product.description || '',
@@ -105,30 +124,57 @@ export default function ProductsClient({
       shipsFrom: product.shipsFrom || 'Bangkok, Thailand',
       categoryId: product.categoryId,
       imageUrl: product.imageUrl || '',
+      images: parsedImages,
       discountBadge: product.discountBadge || '',
+      conditionBadge: product.conditionBadge || '✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)',
+      soldCount: product.soldCount !== undefined ? product.soldCount.toString() : '0',
     });
     setIsModalOpen(true);
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
     setUploading(true);
     try {
-      const data = new FormData();
-      data.append('file', file);
-      const res = await uploadProductImage(data);
-      if (res?.url) {
-        setFormData((prev) => ({ ...prev, imageUrl: res.url }));
+      const uploadedUrls: string[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const data = new FormData();
+        data.append('file', files[i]);
+        const res = await uploadProductImage(data);
+        if (res?.url) {
+          uploadedUrls.push(res.url);
+        }
+      }
+      if (uploadedUrls.length > 0) {
+        setFormData((prev) => {
+          const newImages = [...(prev.images || []), ...uploadedUrls];
+          return {
+            ...prev,
+            images: newImages,
+            imageUrl: newImages[0] || '',
+          };
+        });
       } else {
-        toast.error('Failed to upload image');
+        toast.error('Failed to upload image(s)');
       }
     } catch (err) {
-      toast.error('Failed to upload image');
+      toast.error('Failed to upload image(s)');
     } finally {
       setUploading(false);
     }
+  };
+
+  const removeImage = (indexToRemove: number) => {
+    setFormData((prev) => {
+      const newImages = prev.images.filter((_, idx) => idx !== indexToRemove);
+      return {
+        ...prev,
+        images: newImages,
+        imageUrl: newImages[0] || '',
+      };
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -143,6 +189,9 @@ export default function ProductsClient({
       const totalStock = Object.values(cleanSizeStocks).reduce((sum, val) => sum + val, 0);
       const sizeStocksString = JSON.stringify(cleanSizeStocks);
 
+      const mainImage = formData.images[0] || formData.imageUrl || '';
+      const imagesJson = JSON.stringify(formData.images || []);
+
       if (editingProduct) {
         await updateProduct(editingProduct.id, {
           name: formData.name,
@@ -155,8 +204,11 @@ export default function ProductsClient({
           material: formData.material,
           shipsFrom: formData.shipsFrom,
           categoryId: formData.categoryId,
-          imageUrl: formData.imageUrl,
+          imageUrl: mainImage,
+          images: imagesJson,
           discountBadge: formData.discountBadge,
+          conditionBadge: formData.conditionBadge,
+          soldCount: parseInt(formData.soldCount) || 0,
         });
       } else {
         await createProduct({
@@ -170,8 +222,11 @@ export default function ProductsClient({
           material: formData.material,
           shipsFrom: formData.shipsFrom,
           categoryId: formData.categoryId,
-          imageUrl: formData.imageUrl,
+          imageUrl: mainImage,
+          images: imagesJson,
           discountBadge: formData.discountBadge,
+          conditionBadge: formData.conditionBadge,
+          soldCount: parseInt(formData.soldCount) || 0,
         });
       }
       setIsModalOpen(false);
@@ -386,6 +441,33 @@ export default function ProductsClient({
                     </div>
                   </div>
 
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">🏷️ Condition Badge (ป้ายสภาพสินค้า)</label>
+                      <input
+                        type="text"
+                        value={formData.conditionBadge}
+                        onChange={(e) => setFormData({ ...formData, conditionBadge: e.target.value })}
+                        placeholder="✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)"
+                        className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">🔥 Sold Count (ยอดขายจริงในฐานข้อมูล)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={formData.soldCount}
+                        onChange={(e) => setFormData({ ...formData, soldCount: e.target.value })}
+                        placeholder="0"
+                        className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
+                      />
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        *ดึงจากฐานข้อมูลจริง และจะบวกเพิ่มอัตโนมัติ 100% ทุกครั้งที่ลูกค้าสั่งซื้อ
+                      </p>
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Discount Badge</label>
                     <input
@@ -521,30 +603,64 @@ export default function ProductsClient({
 
                   {/* Product Image Section */}
                   <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 space-y-3">
-                    <label className="block text-xs font-bold text-slate-800 uppercase">
-                      🖼️ Product Image
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="text"
-                        value={formData.imageUrl}
-                        onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                        placeholder="Image URL or upload file..."
-                        className="flex-1 px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
-                      />
-                      <label className="bg-white border border-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold hover:bg-slate-50 hover:border-slate-300 cursor-pointer flex items-center gap-1.5 flex-shrink-0 shadow-2xs transition-all">
-                        {uploading ? <Loader2 className="w-4 h-4 animate-spin text-brand-blue-500" /> : <ImageIcon className="w-4 h-4 text-brand-blue-500" />}
-                        Upload
-                        <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                    <div className="flex justify-between items-center">
+                      <label className="block text-xs font-bold text-slate-800 uppercase">
+                        🖼️ Product Images ({formData.images.length})
+                      </label>
+                      <label className="bg-brand-blue-600 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold hover:bg-brand-blue-700 cursor-pointer flex items-center gap-1.5 shadow-sm transition-all">
+                        {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                        Add Photos (เลือกได้หลายรูป)
+                        <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="hidden" />
                       </label>
                     </div>
-                    {formData.imageUrl ? (
-                      <div className="mt-2 w-24 h-24 relative rounded-xl overflow-hidden border-2 border-white shadow-md bg-white">
-                        <Image src={formData.imageUrl} alt="Preview" fill className="object-cover" />
+
+                    {/* Quick URL Input */}
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Or paste an image URL and press Enter..."
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const val = e.currentTarget.value.trim();
+                            if (val) {
+                              setFormData((prev) => {
+                                const newImages = [...(prev.images || []), val];
+                                return { ...prev, images: newImages, imageUrl: newImages[0] || '' };
+                              });
+                              e.currentTarget.value = '';
+                            }
+                          }
+                        }}
+                        className="flex-1 px-3.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
+                      />
+                    </div>
+
+                    {/* Image Grid */}
+                    {formData.images.length > 0 ? (
+                      <div className="grid grid-cols-4 gap-3 pt-2">
+                        {formData.images.map((imgUrl, idx) => (
+                          <div key={idx} className="aspect-square relative rounded-xl overflow-hidden border-2 border-white shadow-md bg-white group">
+                            <Image src={imgUrl} alt={`Product ${idx}`} fill className="object-cover" />
+                            {idx === 0 && (
+                              <span className="absolute bottom-1 left-1 bg-brand-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow">
+                                Cover
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeImage(idx)}
+                              className="absolute top-1 right-1 bg-red-600/90 hover:bg-red-600 text-white p-1 rounded-full opacity-90 group-hover:opacity-100 transition-opacity shadow"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
                       </div>
                     ) : (
-                      <div className="mt-2 w-full h-20 rounded-xl border-2 border-dashed border-slate-200 flex items-center justify-center text-slate-400 text-xs font-medium bg-white/50">
-                        No image selected
+                      <div className="mt-2 w-full h-24 rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 text-xs font-medium bg-white/50 gap-1">
+                        <ImageIcon className="w-6 h-6 text-slate-300" />
+                        <span>No images added yet. Click "Add Photos" above.</span>
                       </div>
                     )}
                   </div>

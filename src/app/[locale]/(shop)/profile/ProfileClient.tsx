@@ -61,7 +61,16 @@ export default function ProfileClient({ user }: ProfileClientProps) {
       
       if (res.success && res.url) {
         setAvatarUrl(res.url);
-        toast.success('Profile photo uploaded! Don\'t forget to Save Changes.');
+        // Automatically save to database so user doesn't have to click Save Changes manually
+        await updateProfile({
+          name: fullName,
+          username,
+          phone,
+          image: res.url
+        });
+        await updateSession({ user: { name: fullName, username, image: res.url } });
+        router.refresh();
+        toast.success('Profile photo uploaded and saved automatically!');
       } else {
         toast.error(res.error || 'Failed to upload photo');
       }

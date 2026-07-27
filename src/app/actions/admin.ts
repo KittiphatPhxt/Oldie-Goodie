@@ -25,9 +25,12 @@ export async function createProduct(data: {
   material?: string;
   shipsFrom?: string;
   imageUrl?: string;
+  images?: string;
   categoryId: string;
   isAd?: boolean;
   discountBadge?: string;
+  conditionBadge?: string;
+  soldCount?: number;
 }) {
   await checkAdmin();
   const product = await prisma.product.create({
@@ -42,9 +45,12 @@ export async function createProduct(data: {
       material: data.material || '100% Cotton Premium',
       shipsFrom: data.shipsFrom || 'Bangkok, Thailand',
       imageUrl: data.imageUrl || null,
+      images: data.images || null,
       categoryId: data.categoryId,
       isAd: data.isAd || false,
       discountBadge: data.discountBadge || null,
+      conditionBadge: data.conditionBadge || '✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)',
+      soldCount: data.soldCount !== undefined ? Number(data.soldCount) : 0,
     },
   });
   revalidatePath('/admin/products');
@@ -65,9 +71,12 @@ export async function updateProduct(
     material?: string;
     shipsFrom?: string;
     imageUrl?: string;
+    images?: string;
     categoryId?: string;
     isAd?: boolean;
     discountBadge?: string;
+    conditionBadge?: string;
+    soldCount?: number;
   }
 ) {
   await checkAdmin();
@@ -84,9 +93,12 @@ export async function updateProduct(
       ...(data.material !== undefined && { material: data.material }),
       ...(data.shipsFrom !== undefined && { shipsFrom: data.shipsFrom }),
       ...(data.imageUrl !== undefined && { imageUrl: data.imageUrl }),
+      ...(data.images !== undefined && { images: data.images }),
       ...(data.categoryId && { categoryId: data.categoryId }),
       ...(data.isAd !== undefined && { isAd: data.isAd }),
       ...(data.discountBadge !== undefined && { discountBadge: data.discountBadge }),
+      ...(data.conditionBadge !== undefined && { conditionBadge: data.conditionBadge }),
+      ...(data.soldCount !== undefined && { soldCount: Number(data.soldCount) }),
     },
   });
   revalidatePath('/admin/products');

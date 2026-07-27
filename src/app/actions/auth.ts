@@ -68,21 +68,41 @@ export async function forgotPassword(email: string) {
       return { error: "ไม่พบบัญชีผู้ใช้ที่ใช้อีเมลนี้ในระบบ" };
     }
 
-    // สำหรับ Demo mode: จำลองการส่งอีเมลรีเซ็ตโดยคืนค่าลิงก์ไปยังหน้ารีเซ็ตทันที
+    const crypto = await import("crypto");
+    const { sendPasswordResetEmail } = await import("@/lib/mail");
+
+    const token = crypto.randomBytes(32).toString("hex");
+    const expires = new Date(Date.now() + 3600 * 1000);
+
+    await prisma.passwordResetToken.deleteMany({
+      where: { email },
+    });
+
+    await prisma.passwordResetToken.create({
+      data: {
+        email,
+        token,
+        expires,
+      },
+    });
+
+    const emailResult = await sendPasswordResetEmail({ email, token });
+
     return { 
       success: true, 
-      message: "ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลของคุณเรียบร้อยแล้ว",
-      resetLink: `/reset-password?email=${encodeURIComponent(email)}`
+      message: "ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลของคุณเรียบร้อยแล้ว กรุณาตรวจสอบอีเมลครับ",
+      provider: emailResult?.provider,
+      warning: emailResult?.warning
     };
   } catch (error) {
     console.error("Forgot password error:", error);
-    return { error: "เกิดข้อผิดพลาดในการตรวจสอบบัญชี" };
+    return { error: "เกิดข้อผิดพลาดในการส่งอีเมลรีเซ็ต" };
   }
 }
 
-export async function resetPassword({ email, newPassword }: { email: string; newPassword?: string }) {
-  if (!email || !newPassword) {
-    return { error: "ข้อมูลไม่ครบถ้วน กรุณาระบุรหัสผ่านใหม่" };
+export async function resetPassword({ token, newPassword }: { token?: string; email?: string; newPassword?: string }) {
+  if (!token || !newPassword) {
+    return { error: "ข้อมูลไม่ครบถ้วน กรุณาตรวจสอบลิงก์และรหัสผ่านใหม่" };
   }
 
   if (newPassword.length < 6) {
@@ -90,10 +110,29 @@ export async function resetPassword({ email, newPassword }: { email: string; new
   }
 
   try {
+    const resetToken = await prisma.passwordResetToken.findUnique({
+      where: { token },
+    });
+
+    if (!resetToken) {
+      return { error: "ลิงก์รีเซ็ตรหัสผ่านนี้ไม่ถูกต้องหรือถูกใช้งานไปแล้ว" };
+    }
+
+    if (new Date() > new Date(resetToken.expires)) {
+      await prisma.passwordResetToken.delete({
+        where: { id: resetToken.id },
+      });
+      return { error: "ลิงก์รีเซ็ตรหัสผ่านนี้หมดอายุแล้ว กรุณาทำรายการขอรีเซ็ตใหม่อีกครั้ง" };
+    }
+
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({
-      where: { email },
+      where: { email: resetToken.email },
       data: { password: hashedPassword },
+    });
+
+    await prisma.passwordResetToken.delete({
+      where: { id: resetToken.id },
     });
 
     return { success: true, message: "เปลี่ยนรหัสผ่านใหม่เรียบร้อยแล้ว!" };

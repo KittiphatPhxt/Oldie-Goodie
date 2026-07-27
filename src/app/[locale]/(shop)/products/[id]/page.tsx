@@ -1,8 +1,8 @@
-import Image from 'next/image';
-import { Star, Truck, ShieldCheck } from 'lucide-react';
+import { Truck, ShieldCheck } from 'lucide-react';
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import ProductClient from './ProductClient';
+import ProductGallery from '@/components/ProductGallery';
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
@@ -15,6 +15,16 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     notFound();
   }
 
+  let allImages: string[] = [];
+  if ((product as any).images) {
+    try {
+      allImages = JSON.parse((product as any).images);
+    } catch (e) {}
+  }
+  if (allImages.length === 0 && product.imageUrl) {
+    allImages = [product.imageUrl];
+  }
+
   return (
     <div className="bg-slate-50 min-h-screen pb-12 pt-6">
       <div className="container mx-auto px-4 md:px-6">
@@ -25,30 +35,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             
             {/* Image Gallery */}
             <div className="w-full md:w-5/12 shrink-0">
-              <div className="aspect-square relative mb-4 rounded-sm overflow-hidden bg-slate-100">
-                {product.imageUrl ? (
-                  <Image 
-                    src={product.imageUrl} 
-                    alt={product.name} 
-                    fill 
-                    className="object-cover" 
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400">No Image</div>
-                )}
-              </div>
-              {product.imageUrl && (
-                <div className="flex gap-2 overflow-x-auto pb-2">
-                  <div className="w-20 h-20 shrink-0 relative rounded-sm border-2 border-brand-blue-500 cursor-pointer overflow-hidden bg-slate-100">
-                    <Image 
-                      src={product.imageUrl} 
-                      alt="Thumbnail" 
-                      fill 
-                      className="object-cover" 
-                    />
-                  </div>
-                </div>
-              )}
+              <ProductGallery images={allImages} name={product.name} />
             </div>
 
             {/* Product Info */}
@@ -57,19 +44,12 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 {product.name}
               </h1>
               
-              <div className="flex items-center gap-4 text-sm mb-4">
-                <div className="flex items-center text-brand-blue-600">
-                  <span className="font-semibold underline mr-1">4.9</span>
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                </div>
-                <div className="w-px h-4 bg-slate-300"></div>
-                <div className="text-slate-600"><span className="font-semibold text-slate-900 underline">1.2k</span> Ratings</div>
-                <div className="w-px h-4 bg-slate-300"></div>
-                <div className="text-slate-600"><span className="font-semibold text-slate-900">{product.soldCount}</span> Sold</div>
+              <div className="flex items-center gap-3 text-xs md:text-sm mb-4 text-slate-600">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-md font-bold">
+                  {(product as any).conditionBadge || "✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)"}
+                </span>
+                <span className="text-slate-300">|</span>
+                <span>ขายแล้ว: <strong className="text-slate-900">{product.soldCount}</strong> ชิ้น</span>
               </div>
 
               <div className="bg-slate-50 p-4 rounded-sm flex items-end gap-3 mb-6">

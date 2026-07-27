@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, Package, Truck, CheckCircle2, Clock, XCircle, MessageSquare, RotateCcw, Star } from 'lucide-react';
+import { ShoppingBag, Package, Truck, CheckCircle2, Clock, XCircle, MessageSquare, RotateCcw, Star, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface OrderItem {
@@ -182,6 +182,15 @@ export default function PurchasesClient({ initialOrders }: { initialOrders: Orde
                   </div>
 
                   <div className="flex items-center gap-2.5 justify-end">
+                    {order.status !== 'PENDING' && order.status !== 'CANCELLED' && (
+                      <Link
+                        href={`/orders/${order.id}/receipt`}
+                        target="_blank"
+                        className="px-4 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-slate-500" /> Receipt
+                      </Link>
+                    )}
                     {order.status === 'PROCESSING' || order.status === 'SHIPPED' ? (
                       <>
                         <button 
