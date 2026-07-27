@@ -4,7 +4,8 @@ import { createNavigation } from 'next-intl/navigation';
 export const routing = defineRouting({
   locales: ['th', 'en'],
   defaultLocale: 'th',
-  localePrefix: 'as-needed' // Only prefix if non-default ('en')
+  localePrefix: 'as-needed', // Only prefix if non-default ('en')
+  localeDetection: false // Force defaultLocale ('th') as initial language without browser detection
 });
 
 // Lightweight wrappers around Next.js' navigation APIs
