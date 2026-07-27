@@ -7,6 +7,7 @@ import prisma from '@/lib/prisma';
 import UserDropdown from './UserDropdown';
 import NotificationDropdown from './NotificationDropdown';
 import MobileMenu from './MobileMenu';
+import NavbarSearch from './NavbarSearch';
 
 export default async function Navbar() {
   const session = await auth();
@@ -63,7 +64,7 @@ export default async function Navbar() {
       </div>
 
       {/* Main Bar */}
-      <div className="container mx-auto px-4 py-4 md:py-5 flex items-center justify-between gap-4">
+      <div className="container mx-auto px-4 py-4 md:py-5 flex items-center justify-between gap-4 md:gap-8">
         
         {/* Mobile Menu Trigger & Logo */}
         <div className="flex items-center gap-3 md:gap-4 shrink-0">
@@ -72,6 +73,9 @@ export default async function Navbar() {
             Oldie<span className="text-brand-blue-100">Goodie</span>
           </Link>
         </div>
+
+        {/* Search Bar - Desktop & Laptop */}
+        <NavbarSearch />
 
         {/* Notifications & Cart Icons */}
         <div className="shrink-0 flex items-center gap-1 md:gap-2 pr-1 md:pr-2">

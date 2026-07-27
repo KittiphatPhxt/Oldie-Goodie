@@ -33,7 +33,9 @@ export default async function Home() {
         <div className="w-full h-40 sm:h-56 md:h-72 lg:h-[400px]">
           <BannerSlideshow />
         </div>
-        <HomeSearchBar />
+        <div className="block md:hidden">
+          <HomeSearchBar />
+        </div>
       </div>
 
       {/* Categories Section Removed as per user request */}
