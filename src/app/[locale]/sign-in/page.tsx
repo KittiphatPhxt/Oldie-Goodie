@@ -67,7 +67,7 @@ export default function SignInPage() {
               <label className="block text-sm font-medium text-slate-700">
                 Password
               </label>
-              <Link href="#" className="text-sm font-medium text-brand-blue-600 hover:text-brand-blue-500">
+              <Link href="/forgot-password" className="text-sm font-medium text-brand-blue-600 hover:text-brand-blue-500">
                 Forgot password?
               </Link>
             </div>

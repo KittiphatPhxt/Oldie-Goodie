@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Camera, Mail, Phone, User, CheckCircle2, Plus, Edit2, Copy } from 'lucide-react';
+import { Camera, Mail, Phone, User, CheckCircle2, Plus, Edit2, Copy, KeyRound, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { updateProfile } from '@/app/actions/profile';
 import { uploadProfileImage } from '@/app/actions/upload';
+import { changePassword } from '@/app/actions/auth';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
@@ -33,6 +34,12 @@ export default function ProfileClient({ user }: ProfileClientProps) {
   const [avatarUrl, setAvatarUrl] = useState(user?.image || '');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   
+  const [isEditingPassword, setIsEditingPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -269,6 +276,124 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                     >
                       Cancel
                     </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Security & Password Section */}
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-slate-700">Security & Password</label>
+              <div className="p-4 bg-slate-50/80 border border-slate-200 rounded-xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className="w-10 h-10 rounded-lg bg-amber-100/60 flex items-center justify-center text-amber-600 shrink-0">
+                      <KeyRound className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-900">รหัสผ่าน (Password)</div>
+                      <div className="text-xs text-slate-500">จัดการและเปลี่ยนรหัสผ่านเพื่อความปลอดภัย</div>
+                    </div>
+                  </div>
+                  
+                  {!isEditingPassword && (
+                    <button 
+                      type="button" 
+                      onClick={() => setIsEditingPassword(true)}
+                      className="px-3 py-1.5 bg-white border border-slate-300 hover:border-brand-blue-500 text-slate-700 hover:text-brand-blue-600 text-xs font-semibold rounded-lg shadow-2xs transition-all shrink-0 ml-2 flex items-center gap-1.5"
+                    >
+                      <Lock className="w-3 h-3" /> เปลี่ยนรหัสผ่าน (Change Password)
+                    </button>
+                  )}
+                </div>
+
+                {/* Password Change Form */}
+                {isEditingPassword && (
+                  <div className="pt-3 border-t border-slate-200 space-y-3 animate-fadeIn">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-600">รหัสผ่านปัจจุบัน (Current Password)</label>
+                      <input 
+                        type="password" 
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-600">รหัสผ่านใหม่ (New Password)</label>
+                        <input 
+                          type="password" 
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="อย่างน้อย 6 ตัวอักษร"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-600">ยืนยันรหัสผ่านใหม่ (Confirm Password)</label>
+                        <input 
+                          type="password" 
+                          value={confirmNewPassword}
+                          onChange={(e) => setConfirmNewPassword(e.target.value)}
+                          placeholder="พิมพ์อีกครั้ง"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button 
+                        type="button" 
+                        disabled={isChangingPassword}
+                        onClick={async () => {
+                          if (!currentPassword || !newPassword) {
+                            toast.error('กรุณาระบุรหัสผ่านเดิมและรหัสผ่านใหม่');
+                            return;
+                          }
+                          if (newPassword !== confirmNewPassword) {
+                            toast.error('รหัสผ่านใหม่และการยืนยันไม่ตรงกัน');
+                            return;
+                          }
+                          if (newPassword.length < 6) {
+                            toast.error('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร');
+                            return;
+                          }
+                          setIsChangingPassword(true);
+                          try {
+                            const res = await changePassword({ currentPassword, newPassword });
+                            if (res.error) {
+                              toast.error(res.error);
+                            } else if (res.success) {
+                              toast.success(res.message || 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว!');
+                              setCurrentPassword('');
+                              setNewPassword('');
+                              setConfirmNewPassword('');
+                              setIsEditingPassword(false);
+                            }
+                          } catch (err) {
+                            toast.error('เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน');
+                          } finally {
+                            setIsChangingPassword(false);
+                          }
+                        }}
+                        className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                      >
+                        {isChangingPassword ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
+                      </button>
+                      <button 
+                        type="button" 
+                        onClick={() => {
+                          setCurrentPassword('');
+                          setNewPassword('');
+                          setConfirmNewPassword('');
+                          setIsEditingPassword(false);
+                        }}
+                        className="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium px-3 py-2 rounded-lg transition-colors"
+                      >
+                        ยกเลิก
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
