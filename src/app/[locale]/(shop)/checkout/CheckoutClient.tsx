@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
-import { ArrowLeft, Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage, Ticket, XCircle, Plus, X, AlertTriangle } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
+import { ArrowLeft, Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage, Ticket, XCircle, Plus, X, AlertTriangle, Download } from 'lucide-react';
+import { QRCodeCanvas } from 'qrcode.react';
 import { createOrder, verifyPaymentSlip } from '@/app/actions/checkout';
 import { uploadSlipImage } from '@/app/actions/upload';
 import { validateCoupon } from '@/app/actions/coupons';
@@ -66,6 +66,8 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
   const [popupAmount, setPopupAmount] = useState(0);
   const [showQr, setShowQr] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
+  const [savingQr, setSavingQr] = useState(false);
+  const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isQrActive = showQr && timeLeft > 0;
 
   // Coupon State
@@ -141,6 +143,74 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
       setVerificationId(null);
       setVerifiedSlipUrl(null);
       setVerificationSummary('');
+    }
+  };
+
+  const handleSaveQrCode = () => {
+    const qrCanvas = qrCanvasRef.current;
+    if (!qrCanvas || !qrPayload) {
+      toast.error('ยังไม่สามารถบันทึกคิวอาร์โค้ดได้ กรุณาสร้างคิวอาร์โค้ดใหม่อีกครั้ง');
+      return;
+    }
+
+    setSavingQr(true);
+
+    try {
+      const outputCanvas = document.createElement('canvas');
+      outputCanvas.width = 900;
+      outputCanvas.height = 1120;
+      const context = outputCanvas.getContext('2d');
+
+      if (!context) {
+        throw new Error('ไม่สามารถสร้างไฟล์รูปภาพได้');
+      }
+
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
+
+      context.fillStyle = '#113e68';
+      context.fillRect(0, 0, outputCanvas.width, 190);
+
+      context.fillStyle = '#ffffff';
+      context.textAlign = 'center';
+      context.font = '700 48px "Noto Sans Thai", Arial, sans-serif';
+      context.fillText('Oldie Goodie', outputCanvas.width / 2, 76);
+      context.font = '600 30px "Noto Sans Thai", Arial, sans-serif';
+      context.fillText('ชำระเงินด้วยพร้อมเพย์', outputCanvas.width / 2, 132);
+
+      context.drawImage(qrCanvas, 130, 230, 640, 640);
+
+      context.fillStyle = '#0f172a';
+      context.font = '700 34px "Noto Sans Thai", Arial, sans-serif';
+      context.fillText('ยอดชำระ', outputCanvas.width / 2, 930);
+      context.font = '800 58px "Noto Sans Thai", Arial, sans-serif';
+      context.fillText(`฿${finalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}`, outputCanvas.width / 2, 1000);
+
+      context.fillStyle = '#64748b';
+      context.font = '500 23px "Noto Sans Thai", Arial, sans-serif';
+      context.fillText('กรุณาตรวจสอบยอดเงินก่อนยืนยันการชำระเงิน', outputCanvas.width / 2, 1060);
+
+      outputCanvas.toBlob((blob) => {
+        if (!blob) {
+          toast.error('ไม่สามารถสร้างไฟล์รูปภาพได้ กรุณาลองใหม่อีกครั้ง');
+          setSavingQr(false);
+          return;
+        }
+
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = `คิวอาร์พร้อมเพย์-Oldie-Goodie-${finalTotal.toFixed(2)}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(downloadUrl);
+        setSavingQr(false);
+        toast.success('บันทึกรูปคิวอาร์โค้ดเรียบร้อยแล้ว');
+      }, 'image/png');
+    } catch {
+      setSavingQr(false);
+      toast.error('ไม่สามารถบันทึกรูปคิวอาร์โค้ดได้ กรุณาลองใหม่อีกครั้ง');
     }
   };
 
@@ -403,10 +473,10 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
             {/* Payment Details */}
             {paymentMethod && (
               <>
-                <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 flex flex-col items-center text-center space-y-4">
+                <div className="flex min-w-0 flex-col items-center space-y-4 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 px-2 py-4 text-center sm:p-6">
                   <>
                       {!isQrActive ? (
-                        <div className="p-8 text-center w-full">
+                        <div className="w-full p-4 text-center sm:p-8">
                           <p className="text-slate-600 mb-6 text-sm font-medium">
                             คลิกปุ่มด้านล่างเพื่อสร้างคิวอาร์โค้ดชำระเงิน<br/>
                             <span className="text-xs text-slate-400 mt-1 block">(ระบบจะให้เวลาทำรายการ 5 นาที)</span>
@@ -426,8 +496,8 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                             {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
                           </div>
 
-                          <div className="bg-white px-9 pt-7 pb-8 shadow-[0_10px_30px_rgba(15,23,42,0.08)] border border-slate-200 flex flex-col items-center w-fit mx-auto">
-                            <div className="bg-[#113e68] w-[250px] h-[60px] flex justify-center items-center overflow-hidden">
+                          <div className="mx-auto flex w-full max-w-[324px] flex-col items-center border border-slate-200 bg-white px-4 pb-6 pt-7 shadow-[0_10px_30px_rgba(15,23,42,0.08)] sm:px-9 sm:pb-8">
+                            <div className="flex h-[60px] w-full max-w-[250px] items-center justify-center overflow-hidden bg-[#113e68]">
                               <Image 
                                 src="/images/icons/thaiqrcode.png" 
                                 alt="คิวอาร์โค้ดสำหรับชำระเงิน"
@@ -437,7 +507,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                               />
                             </div>
 
-                            <div className="mt-3 mb-4 h-[62px] w-[180px] bg-white flex justify-center items-center overflow-hidden">
+                            <div className="mb-4 mt-3 flex h-[62px] w-full max-w-[180px] items-center justify-center overflow-hidden bg-white">
                               <Image 
                                 src="/images/icons/PromptPay-logo.png" 
                                 alt="ตราสัญลักษณ์พร้อมเพย์"
@@ -447,24 +517,37 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                               />
                             </div>
 
-                            <div className="relative flex items-center justify-center">
+                            <div className="relative flex aspect-square w-full max-w-[220px] items-center justify-center">
                               {qrPayload ? (
-                                <QRCodeSVG 
+                                <QRCodeCanvas
+                                  ref={qrCanvasRef}
                                   value={qrPayload} 
-                                  size={220}
-                                  marginSize={0}
+                                  size={440}
+                                  marginSize={4}
                                   bgColor="#ffffff"
                                   fgColor="#000000"
+                                  className="block max-w-full"
+                                  style={{ width: '100%', height: 'auto' }}
                                 />
                               ) : (
-                                <div className="w-[220px] h-[220px] flex items-center justify-center bg-slate-100 animate-pulse">กำลังโหลด...</div>
+                                <div className="flex h-full w-full animate-pulse items-center justify-center bg-slate-100">กำลังโหลด...</div>
                               )}
                             </div>
                           </div>
 
                           {/* Details below graphic */}
-                          <div className="text-center w-full px-6 pt-4 mt-2">
+                          <div className="mt-2 w-full px-1 pt-4 text-center sm:px-6">
                             <p className="font-bold text-3xl mb-1 tracking-tight text-slate-800">฿{finalTotal.toLocaleString()}</p>
+                            <button
+                              type="button"
+                              onClick={handleSaveQrCode}
+                              disabled={savingQr}
+                              className="mx-auto mt-3 inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-3 text-sm font-bold text-sky-700 shadow-sm transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {savingQr ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                              {savingQr ? 'กำลังบันทึกรูปภาพ...' : 'บันทึกรูปคิวอาร์โค้ด'}
+                            </button>
+                            <p className="mt-2 text-xs text-slate-500">รูปคิวอาร์โค้ดนี้ใช้สำหรับยอดชำระปัจจุบันเท่านั้น</p>
                           </div>
                         </div>
                       )}
@@ -714,10 +797,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
               <p className="text-3xl font-extrabold text-brand-blue-600">฿{popupAmount.toLocaleString()}</p>
             </div>
             <p className="text-sm text-slate-500 mb-6 px-2 leading-relaxed">
-              คำสั่งซื้อของท่านได้รับการบันทึกเรียบร้อยแล้ว
-              <span className="mt-2 block">{verificationSummary}</span>
-              <span className="mt-2 block text-xs text-slate-400">ผลจากระบบอัตโนมัติเป็นข้อมูลช่วยตรวจสอบ และจะได้รับการยืนยันขั้นสุดท้ายโดยผู้ดูแล</span>
-            </p>
+              คำสั่งซื้อของท่านได้รับการบันทึกเรียบร้อยแล้ว            </p>
             <button 
               onClick={() => {
                 setShowSlipSuccessPopup(false);

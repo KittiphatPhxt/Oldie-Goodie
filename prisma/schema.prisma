@@ -27,6 +27,7 @@ model User {
   addresses            Address[]
   cartItems            CartItem[]
   notifications        Notification[]
+  refundRequests       RefundRequest[]
   couponUsages         CouponUsage[]
   issuedCoupons        Coupon[]              @relation("IssuedCoupons")
   paymentVerifications PaymentVerification[]
@@ -116,9 +117,10 @@ model Order {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  orderItems  OrderItem[]
-  payment     Payment?
-  couponUsage CouponUsage?
+  orderItems    OrderItem[]
+  payment       Payment?
+  couponUsage   CouponUsage?
+  refundRequest RefundRequest?
 
   @@index([userId])
   @@index([status])
@@ -143,7 +145,7 @@ model Payment {
   order                 Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
   amount                Float
   provider              String    @default("PROMPTPAY")
-  status                String    @default("PENDING") // PENDING, COMPLETED, FAILED, REFUNDED
+  status                String    @default("PENDING") // PENDING, COMPLETED, FAILED, REFUND_PENDING, REFUNDED
   transactionId         String?   @unique
   slipUrl               String?
   aiVerificationStatus  String    @default("PENDING") // PENDING, PASSED, REVIEW, FAILED, UNAVAILABLE
@@ -188,6 +190,29 @@ model Notification {
   createdAt DateTime @default(now())
 
   @@index([userId, isRead])
+}
+
+model RefundRequest {
+  id            String    @id @default(cuid())
+  orderId       String    @unique
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount        Float
+  accountName   String
+  bankName      String
+  accountNumber String
+  reason        String?
+  status        String    @default("PENDING_REVIEW") // PENDING_REVIEW, APPROVED, REFUNDED, REJECTED
+  adminNote     String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  refundedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status, createdAt])
 }
 
 model Coupon {

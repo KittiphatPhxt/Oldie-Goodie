@@ -23,6 +23,21 @@ export default async function PurchasesPage() {
         },
       },
       payment: true,
+      refundRequest: {
+        select: {
+          id: true,
+          status: true,
+          amount: true,
+          accountName: true,
+          bankName: true,
+          accountNumber: true,
+          reason: true,
+          adminNote: true,
+          createdAt: true,
+          reviewedAt: true,
+          refundedAt: true,
+        },
+      },
     },
     orderBy: { createdAt: 'desc' },
   });

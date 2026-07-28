@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, Package, Truck, CheckCircle2, Clock, XCircle, RotateCcw, Star, FileText, Copy, ExternalLink, X } from 'lucide-react';
+import { ShoppingBag, Package, Truck, CheckCircle2, Clock, XCircle, RotateCcw, Star, FileText, Copy, ExternalLink, X, Landmark, CircleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { getOrderTrackingInfo } from '@/app/actions/orders';
+import { submitRefundRequest } from '@/app/actions/refunds';
 
 interface OrderItem {
   id: string;
@@ -30,19 +31,41 @@ interface Order {
   trackingNo?: string | null;
   shippingProvider?: string | null;
   orderItems: OrderItem[];
+  refundRequest: {
+    id: string;
+    status: string;
+    amount: number;
+    accountName: string;
+    bankName: string;
+    accountNumber: string;
+    reason: string | null;
+    adminNote: string | null;
+    createdAt: string | Date;
+    reviewedAt: string | Date | null;
+    refundedAt: string | Date | null;
+  } | null;
 }
 
 export default function PurchasesClient({ initialOrders }: { initialOrders: Order[] }) {
+  const [orders, setOrders] = useState(initialOrders);
   const [activeTab, setActiveTab] = useState('all');
   const [trackingOrder, setTrackingOrder] = useState<Order | null>(null);
+  const [cancellationOrder, setCancellationOrder] = useState<Order | null>(null);
+  const [refundForm, setRefundForm] = useState({
+    accountName: '',
+    bankName: '',
+    accountNumber: '',
+    reason: '',
+  });
   const [isTracking, startTrackingTransition] = useTransition();
+  const [isSubmittingCancellation, startCancellationTransition] = useTransition();
 
   const countByStatus = (status: string) => {
-    return initialOrders.filter((o) => o.status === status).length;
+    return orders.filter((o) => o.status === status).length;
   };
 
   const TABS = [
-    { id: 'all', label: 'ทั้งหมด', count: initialOrders.length },
+    { id: 'all', label: 'ทั้งหมด', count: orders.length },
     { id: 'PENDING', label: 'รอชำระเงิน', count: countByStatus('PENDING') },
     { id: 'PROCESSING', label: 'รอจัดส่ง', count: countByStatus('PROCESSING') },
     { id: 'SHIPPED', label: 'รอรับสินค้า', count: countByStatus('SHIPPED') },
@@ -51,10 +74,21 @@ export default function PurchasesClient({ initialOrders }: { initialOrders: Orde
   ];
 
   const filteredOrders = activeTab === 'all' 
-    ? initialOrders 
-    : initialOrders.filter(o => o.status === activeTab);
+    ? orders 
+    : orders.filter(o => o.status === activeTab);
 
-  const getStatusDisplay = (status: string) => {
+  const getStatusDisplay = (order: Order) => {
+    if (order.refundRequest?.status === 'PENDING_REVIEW') {
+      return { text: 'รอตรวจสอบคำขอยกเลิก', color: 'text-orange-700 bg-orange-50 border-orange-200', icon: <Clock className="w-4 h-4 text-orange-500" /> };
+    }
+    if (order.refundRequest?.status === 'APPROVED') {
+      return { text: 'รอคืนเงินภายใน 1–2 วัน', color: 'text-sky-700 bg-sky-50 border-sky-200', icon: <Landmark className="w-4 h-4 text-sky-500" /> };
+    }
+    if (order.refundRequest?.status === 'REFUNDED') {
+      return { text: 'คืนเงินเรียบร้อยแล้ว', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" /> };
+    }
+
+    const status = order.status;
     switch (status) {
       case 'PENDING':
         return { text: 'รอชำระเงิน / รอตรวจสอบ', color: 'text-amber-600 bg-amber-50 border-amber-200', icon: <Clock className="w-4 h-4 text-amber-500" /> };
@@ -112,6 +146,44 @@ export default function PurchasesClient({ initialOrders }: { initialOrders: Orde
     toast.success('คัดลอกเลขพัสดุเรียบร้อยแล้ว');
   };
 
+  const openCancellationForm = (order: Order) => {
+    setCancellationOrder(order);
+    setRefundForm({
+      accountName: order.refundRequest?.accountName || '',
+      bankName: order.refundRequest?.bankName || '',
+      accountNumber: order.refundRequest?.accountNumber || '',
+      reason: order.refundRequest?.reason || '',
+    });
+  };
+
+  const closeCancellationForm = () => {
+    if (!isSubmittingCancellation) setCancellationOrder(null);
+  };
+
+  const handleSubmitCancellation = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!cancellationOrder) return;
+
+    startCancellationTransition(async () => {
+      const result = await submitRefundRequest({
+        orderId: cancellationOrder.id,
+        ...refundForm,
+      });
+      if (!result.success || !result.refundRequest) {
+        toast.error(result.error || 'ไม่สามารถส่งคำขอยกเลิกได้');
+        return;
+      }
+
+      setOrders((current) => current.map((order) => (
+        order.id === cancellationOrder.id
+          ? { ...order, refundRequest: result.refundRequest as Order['refundRequest'] }
+          : order
+      )));
+      setCancellationOrder(null);
+      toast.success('ส่งคำขอยกเลิกคำสั่งซื้อเรียบร้อยแล้ว กรุณารอผู้ดูแลตรวจสอบ');
+    });
+  };
+
   return (
     <div className="space-y-5 md:space-y-7">
       <div className="rounded-2xl border border-brand-blue-100 bg-gradient-to-br from-brand-blue-50 via-white to-cyan-50 px-4 py-5 sm:px-6 sm:py-6">
@@ -122,7 +194,7 @@ export default function PurchasesClient({ initialOrders }: { initialOrders: Orde
             <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-500 sm:text-sm">ตรวจสอบสถานะการชำระเงิน การจัดส่ง และประวัติคำสั่งซื้อของท่านได้ในที่เดียว</p>
           </div>
           <div className="shrink-0 rounded-xl border border-brand-blue-100 bg-white px-3 py-2 text-center shadow-sm">
-            <div className="text-lg font-extrabold leading-none text-brand-blue-600">{initialOrders.length}</div>
+            <div className="text-lg font-extrabold leading-none text-brand-blue-600">{orders.length}</div>
             <div className="mt-1 text-[10px] font-bold text-slate-500">คำสั่งซื้อ</div>
           </div>
         </div>
@@ -177,7 +249,7 @@ export default function PurchasesClient({ initialOrders }: { initialOrders: Orde
       ) : (
         <div className="space-y-3 sm:space-y-4">
           {filteredOrders.map((order) => {
-            const statusDisplay = getStatusDisplay(order.status);
+            const statusDisplay = getStatusDisplay(order);
             return (
               <article key={order.id} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all hover:border-slate-300 hover:shadow-md">
                 
@@ -231,12 +303,49 @@ export default function PurchasesClient({ initialOrders }: { initialOrders: Orde
 
                 {/* Order Footer & Actions */}
                 <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/40 p-3.5 sm:p-4">
+                  {order.refundRequest && (
+                    <div className={`rounded-xl border px-3.5 py-3 text-xs leading-relaxed ${
+                      order.refundRequest.status === 'REJECTED'
+                        ? 'border-rose-200 bg-rose-50 text-rose-800'
+                        : order.refundRequest.status === 'REFUNDED'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border-sky-200 bg-sky-50 text-sky-800'
+                    }`}>
+                      <div className="flex items-start gap-2">
+                        {order.refundRequest.status === 'REJECTED'
+                          ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                          : <Landmark className="mt-0.5 h-4 w-4 shrink-0" />}
+                        <div>
+                          <p className="font-extrabold">
+                            {order.refundRequest.status === 'PENDING_REVIEW' && 'ส่งคำขอยกเลิกแล้ว อยู่ระหว่างการตรวจสอบ'}
+                            {order.refundRequest.status === 'APPROVED' && 'อนุมัติคำขอแล้ว อยู่ระหว่างดำเนินการคืนเงินภายใน 1–2 วัน'}
+                            {order.refundRequest.status === 'REFUNDED' && 'ร้านค้าดำเนินการคืนเงินเรียบร้อยแล้ว'}
+                            {order.refundRequest.status === 'REJECTED' && 'คำขอยกเลิกยังไม่ได้รับการอนุมัติ'}
+                          </p>
+                          {order.refundRequest.status === 'REJECTED' && order.refundRequest.adminNote && (
+                            <p className="mt-1">เหตุผล: {order.refundRequest.adminNote}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-slate-500">
                     <span>ชำระผ่าน: <strong className="text-slate-700">พร้อมเพย์คิวอาร์</strong></span>
                     <div className="flex items-center gap-2"><span>ยอดรวมสุทธิ:</span><span className="text-base font-black text-brand-blue-600">฿{order.totalAmount.toLocaleString()}</span></div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-2 sm:flex sm:justify-end">
+                    {['PENDING', 'PROCESSING'].includes(order.status) &&
+                      (!order.refundRequest || order.refundRequest.status === 'REJECTED') && (
+                      <button
+                        type="button"
+                        onClick={() => openCancellationForm(order)}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-50 sm:w-auto"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        {order.refundRequest?.status === 'REJECTED' ? 'ส่งคำขอยกเลิกใหม่' : 'ขอยกเลิกคำสั่งซื้อ'}
+                      </button>
+                    )}
                     {order.status !== 'PENDING' && order.status !== 'CANCELLED' && (
                       <Link
                         href={`/orders/${order.id}/receipt`}
@@ -357,6 +466,130 @@ export default function PurchasesClient({ initialOrders }: { initialOrders: Orde
               ) : null}
             </div>
           </div>
+        </div>
+      )}
+
+      {cancellationOrder && (
+        <div
+          role="presentation"
+          onClick={closeCancellationForm}
+          className="fixed inset-0 z-[130] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+        >
+          <form
+            onSubmit={handleSubmitCancellation}
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancellation-modal-title"
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-100 bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl"
+          >
+            <div className="sticky top-0 z-10 flex items-start justify-between border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur sm:px-6">
+              <div>
+                <h2 id="cancellation-modal-title" className="text-lg font-extrabold text-slate-900">ขอยกเลิกคำสั่งซื้อ</h2>
+                <p className="mt-1 text-xs text-slate-500">คำสั่งซื้อ #{cancellationOrder.id.slice(0, 8).toUpperCase()}</p>
+              </div>
+              <button
+                type="button"
+                onClick={closeCancellationForm}
+                disabled={isSubmittingCancellation}
+                aria-label="ปิดแบบฟอร์มขอยกเลิก"
+                className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5 sm:p-6">
+              <div className="rounded-2xl border border-sky-100 bg-sky-50 p-4 text-xs leading-relaxed text-sky-900">
+                กรุณาระบุบัญชีสำหรับรับเงินคืนให้ตรงกับข้อมูลของท่าน ร้านค้าจะตรวจสอบคำขอก่อนดำเนินการ คำสั่งซื้อที่จัดส่งแล้วจะไม่สามารถยกเลิกผ่านแบบฟอร์มนี้ได้
+              </div>
+
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-bold text-slate-700">ชื่อบัญชีผู้รับเงิน <span className="text-rose-500">*</span></span>
+                <input
+                  required
+                  maxLength={120}
+                  autoComplete="name"
+                  value={refundForm.accountName}
+                  onChange={(event) => setRefundForm((current) => ({ ...current, accountName: event.target.value }))}
+                  placeholder="ระบุชื่อและนามสกุลตามบัญชีธนาคาร"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-bold text-slate-700">ธนาคาร <span className="text-rose-500">*</span></span>
+                <select
+                  required
+                  value={refundForm.bankName}
+                  onChange={(event) => setRefundForm((current) => ({ ...current, bankName: event.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                >
+                  <option value="">เลือกธนาคาร</option>
+                  <option value="ธนาคารกสิกรไทย">ธนาคารกสิกรไทย</option>
+                  <option value="ธนาคารกรุงไทย">ธนาคารกรุงไทย</option>
+                  <option value="ธนาคารกรุงเทพ">ธนาคารกรุงเทพ</option>
+                  <option value="ธนาคารไทยพาณิชย์">ธนาคารไทยพาณิชย์</option>
+                  <option value="ธนาคารกรุงศรีอยุธยา">ธนาคารกรุงศรีอยุธยา</option>
+                  <option value="ธนาคารทหารไทยธนชาต">ธนาคารทหารไทยธนชาต</option>
+                  <option value="ธนาคารออมสิน">ธนาคารออมสิน</option>
+                  <option value="ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร">ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร</option>
+                  <option value="ธนาคารซีไอเอ็มบี ไทย">ธนาคารซีไอเอ็มบี ไทย</option>
+                  <option value="ธนาคารเกียรตินาคินภัทร">ธนาคารเกียรตินาคินภัทร</option>
+                  <option value="ธนาคารแลนด์ แอนด์ เฮ้าส์">ธนาคารแลนด์ แอนด์ เฮ้าส์</option>
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-bold text-slate-700">เลขบัญชี <span className="text-rose-500">*</span></span>
+                <input
+                  required
+                  inputMode="numeric"
+                  minLength={6}
+                  maxLength={25}
+                  value={refundForm.accountNumber}
+                  onChange={(event) => setRefundForm((current) => ({
+                    ...current,
+                    accountNumber: event.target.value.replace(/[^0-9-]/g, ''),
+                  }))}
+                  placeholder="ระบุเลขบัญชีสำหรับรับเงินคืน"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-bold text-slate-700">เหตุผลในการยกเลิก <span className="font-medium text-slate-400">(ไม่บังคับ)</span></span>
+                <textarea
+                  maxLength={500}
+                  rows={4}
+                  value={refundForm.reason}
+                  onChange={(event) => setRefundForm((current) => ({ ...current, reason: event.target.value }))}
+                  placeholder="ระบุรายละเอียดเพิ่มเติมเพื่อประกอบการตรวจสอบ"
+                  className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                />
+                <span className="mt-1 block text-right text-[11px] text-slate-400">{refundForm.reason.length}/500</span>
+              </label>
+            </div>
+
+            <div className="sticky bottom-0 grid grid-cols-1 gap-2 border-t border-slate-100 bg-white/95 p-4 backdrop-blur sm:grid-cols-2 sm:px-6">
+              <button
+                type="button"
+                onClick={closeCancellationForm}
+                disabled={isSubmittingCancellation}
+                className="order-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 sm:order-1"
+              >
+                กลับ
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingCancellation}
+                className="order-1 inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60 sm:order-2"
+              >
+                <XCircle className="h-4 w-4" />
+                {isSubmittingCancellation ? 'กำลังส่งคำขอ...' : 'ยืนยันส่งคำขอยกเลิก'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
