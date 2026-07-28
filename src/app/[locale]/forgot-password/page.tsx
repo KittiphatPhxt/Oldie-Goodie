@@ -1,18 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Mail, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Mail, ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [remainingAttempts, setRemainingAttempts] = useState(3);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const availableAttempts = cooldownSeconds === 0 && remainingAttempts === 0
+    ? 3
+    : remainingAttempts;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((current) => Math.max(0, current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
 
+  const requestResetEmail = async () => {
     if (!email.trim()) {
       toast.error('กรุณาระบุอีเมลของท่าน');
       return;
@@ -36,8 +47,23 @@ export default function ForgotPasswordPage() {
 
       if (res.ok) {
         toast.success(data.message || 'ส่งลิงก์รีเซ็ตรหัสผ่านเรียบร้อยแล้ว');
+        const nextRemainingAttempts = typeof data.remainingAttempts === 'number'
+          ? data.remainingAttempts
+          : Math.max(0, availableAttempts - 1);
+        setRemainingAttempts(nextRemainingAttempts);
+        setCooldownSeconds(
+          nextRemainingAttempts === 0 && typeof data.retryAfterSeconds === 'number'
+            ? data.retryAfterSeconds
+            : 30,
+        );
         setIsSubmitted(true);
       } else {
+        if (typeof data.remainingAttempts === 'number') {
+          setRemainingAttempts(data.remainingAttempts);
+        }
+        if (res.status === 429 && typeof data.retryAfterSeconds === 'number') {
+          setCooldownSeconds(data.retryAfterSeconds);
+        }
         toast.error(data.error || 'เกิดข้อผิดพลาดในการส่งข้อมูล');
       }
     } catch {
@@ -45,6 +71,11 @@ export default function ForgotPasswordPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await requestResetEmail();
   };
 
   return (
@@ -111,10 +142,37 @@ export default function ForgotPasswordPage() {
             </p>
 
             <div className="space-y-3">
+              <div className="rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 text-xs leading-relaxed text-sky-800">
+                {availableAttempts > 0 ? (
+                  <p>หากยังไม่ได้รับอีเมล ท่านสามารถขอส่งซ้ำได้อีก <strong>{availableAttempts} ครั้ง</strong></p>
+                ) : (
+                  <p>ท่านใช้สิทธิ์ขอส่งอีเมลครบ 3 ครั้งแล้ว กรุณารอให้ครบระยะเวลาที่กำหนดก่อนลองใหม่</p>
+                )}
+                <p className="mt-1 text-sky-600">เมื่อตั้งรหัสผ่านสำเร็จ ลิงก์รีเซ็ตรหัสผ่านที่ส่งให้ทั้งหมดจะถูกยกเลิกทันที</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={requestResetEmail}
+                disabled={isLoading || cooldownSeconds > 0 || availableAttempts <= 0}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-700 transition-colors hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+                {isLoading
+                  ? 'กำลังส่งอีเมล...'
+                  : cooldownSeconds > 0
+                    ? cooldownSeconds >= 60
+                      ? `ขอส่งอีกครั้งได้ในประมาณ ${Math.ceil(cooldownSeconds / 60)} นาที`
+                      : `ขอส่งอีกครั้งได้ใน ${cooldownSeconds} วินาที`
+                    : 'ขอส่งอีเมลอีกครั้ง'}
+              </button>
+
               <button
                 onClick={() => {
                   setIsSubmitted(false);
                   setEmail('');
+                  setRemainingAttempts(3);
+                  setCooldownSeconds(0);
                 }}
                 className="w-full py-3 px-4 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 transition-colors"
               >

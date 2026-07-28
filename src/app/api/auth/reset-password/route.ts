@@ -114,6 +114,10 @@ export async function POST(req: Request) {
         return false;
       }
 
+      await transaction.passwordResetToken.deleteMany({
+        where: { email: resetToken.email },
+      });
+
       await transaction.user.update({
         where: { id: user.id },
         data: { password: hashedPassword },

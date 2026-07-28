@@ -26,17 +26,37 @@ export function consumeRateLimit(
 
   if (!current || current.resetAt <= now) {
     entries.set(key, { count: 1, resetAt: now + options.windowMs });
-    return { allowed: true, retryAfterSeconds: 0 };
+    return {
+      allowed: true,
+      retryAfterSeconds: 0,
+      remaining: Math.max(0, options.limit - 1),
+    };
   }
 
   if (current.count >= options.limit) {
     return {
       allowed: false,
       retryAfterSeconds: Math.max(1, Math.ceil((current.resetAt - now) / 1000)),
+      remaining: 0,
     };
   }
 
   current.count += 1;
-  return { allowed: true, retryAfterSeconds: 0 };
+  return {
+    allowed: true,
+    retryAfterSeconds: 0,
+    remaining: Math.max(0, options.limit - current.count),
+  };
 }
 
+export function releaseRateLimit(key: string) {
+  const current = entries.get(key);
+  if (!current) return;
+
+  if (current.count <= 1) {
+    entries.delete(key);
+    return;
+  }
+
+  current.count -= 1;
+}
