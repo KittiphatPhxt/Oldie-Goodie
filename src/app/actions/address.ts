@@ -8,7 +8,7 @@ export async function getUserAddresses() {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return { success: false, error: 'Unauthorized', addresses: [] };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนดูที่อยู่', addresses: [] };
     }
 
     const addresses = await prisma.address.findMany({
@@ -21,7 +21,7 @@ export async function getUserAddresses() {
 
     return { success: true, addresses };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to fetch addresses';
+    const msg = error instanceof Error ? error.message : 'ไม่สามารถเรียกดูที่อยู่ได้';
     return { success: false, error: msg, addresses: [] };
   }
 }
@@ -39,7 +39,7 @@ export async function addAddress(data: {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return { success: false, error: 'Unauthorized' };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนเพิ่มที่อยู่' };
     }
     const userId = session.user.id;
 
@@ -77,7 +77,7 @@ export async function addAddress(data: {
     
     return { success: true, address: result };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to add address';
+    const msg = error instanceof Error ? error.message : 'ไม่สามารถเพิ่มที่อยู่ได้';
     return { success: false, error: msg };
   }
 }
@@ -95,7 +95,7 @@ export async function updateAddress(id: string, data: {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return { success: false, error: 'Unauthorized' };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนแก้ไขที่อยู่' };
     }
     const userId = session.user.id;
 
@@ -133,7 +133,7 @@ export async function updateAddress(id: string, data: {
     
     return { success: true };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to update address';
+    const msg = error instanceof Error ? error.message : 'ไม่สามารถแก้ไขที่อยู่ได้';
     return { success: false, error: msg };
   }
 }
@@ -142,7 +142,7 @@ export async function deleteAddress(id: string) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return { success: false, error: 'Unauthorized' };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนลบที่อยู่' };
     }
     const userId = session.user.id;
 
@@ -172,7 +172,7 @@ export async function deleteAddress(id: string) {
     
     return { success: true };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to delete address';
+    const msg = error instanceof Error ? error.message : 'ไม่สามารถลบที่อยู่ได้';
     return { success: false, error: msg };
   }
 }
@@ -181,7 +181,7 @@ export async function setDefaultAddress(id: string) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return { success: false, error: 'Unauthorized' };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนกำหนดที่อยู่หลัก' };
     }
     const userId = session.user.id;
 
@@ -206,7 +206,7 @@ export async function setDefaultAddress(id: string) {
     
     return { success: true };
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Failed to set default address';
+    const msg = error instanceof Error ? error.message : 'ไม่สามารถกำหนดที่อยู่หลักได้';
     return { success: false, error: msg };
   }
 }

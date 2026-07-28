@@ -47,7 +47,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
     if (!file) return;
 
     if (file.size > 4 * 1024 * 1024) {
-      toast.error('File size must be less than 4 MB');
+      toast.error('ขนาดไฟล์ต้องไม่เกิน 4 เมกะไบต์');
       return;
     }
 
@@ -70,14 +70,14 @@ export default function ProfileClient({ user }: ProfileClientProps) {
         });
         await updateSession({ user: { name: fullName, username, image: res.url } });
         router.refresh();
-        toast.success('Profile photo uploaded and saved automatically!');
+        toast.success('อัปโหลดและบันทึกรูปโปรไฟล์เรียบร้อยแล้ว');
       } else {
-        toast.error(res.error || 'Failed to upload photo');
+        toast.error(res.error || 'ไม่สามารถอัปโหลดรูปโปรไฟล์ได้');
       }
     } catch (error: unknown) {
       console.error(error);
-      const message = error instanceof Error ? error.message : 'An error occurred during upload';
-      toast.error(`Error: ${message}`);
+      const message = error instanceof Error ? error.message : 'เกิดข้อผิดพลาดระหว่างอัปโหลดรูปภาพ';
+      toast.error(`เกิดข้อผิดพลาด: ${message}`);
     } finally {
       setIsUploadingPhoto(false);
     }
@@ -97,49 +97,50 @@ export default function ProfileClient({ user }: ProfileClientProps) {
       
       if (res.success) {
         await updateSession({ user: { name: fullName, username, image: avatarUrl } });
-        toast.success('Profile updated successfully!');
+        toast.success('ปรับปรุงข้อมูลส่วนตัวเรียบร้อยแล้ว');
         setIsEditingPhone(false);
         router.refresh(); // Force page update to reflect new data everywhere
       } else {
-        toast.error(res.error || 'Failed to update profile');
+        toast.error(res.error || 'ไม่สามารถปรับปรุงข้อมูลส่วนตัวได้');
       }
     } catch {
-      toast.error('An error occurred');
+      toast.error('เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-6">
       
       {/* Header */}
-      <div className="border-b border-slate-100 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-blue-100 bg-gradient-to-br from-brand-blue-50 via-white to-cyan-50 p-4 sm:flex-row sm:items-center sm:p-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">My Profile</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage your personal information and security settings</p>
+          <p className="mb-1 text-xs font-bold tracking-wide text-brand-blue-600">บัญชีของฉัน</p>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">ข้อมูลส่วนตัว</h1>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">จัดการข้อมูลส่วนตัวและการตั้งค่าความปลอดภัยของท่าน</p>
         </div>
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto shadow-2xs">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Account Active
+          <CheckCircle2 className="w-4 h-4 text-emerald-500" /> บัญชีใช้งานได้ตามปกติ
         </span>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-10">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:gap-8">
         
         {/* Form Column */}
-        <div className="xl:col-span-2 space-y-6">
-          <form onSubmit={handleSave} className="space-y-6">
+        <div className="space-y-5 xl:col-span-2">
+          <form onSubmit={handleSave} className="space-y-5">
             
             {/* Customer UID */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-700">Customer UID (รหัสประจำตัวลูกค้า)</label>
-              <div className="flex items-center justify-between p-4 bg-amber-50/80 border border-amber-200 rounded-xl shadow-2xs">
+              <label className="block text-sm font-semibold text-slate-700">รหัสประจำตัวลูกค้า</label>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3 sm:p-4">
                 <div className="flex items-center gap-3 overflow-hidden">
                   <div className="w-10 h-10 rounded-lg bg-amber-500 text-white flex items-center justify-center font-black shrink-0 text-xs tracking-wider">
-                    UID
+                    รหัส
                   </div>
                   <div className="truncate">
-                    <div className="text-sm font-mono font-extrabold text-amber-950 truncate select-all">{user?.id || 'N/A'}</div>
+                    <div className="text-sm font-mono font-extrabold text-amber-950 truncate select-all">{user?.id || 'ไม่มีข้อมูล'}</div>
                    
                   </div>
                 </div>
@@ -148,43 +149,43 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                   onClick={() => {
                     if (user?.id) {
                       navigator.clipboard.writeText(user.id);
-                      toast.success('คัดลอก Customer UID เรียบร้อยแล้ว!');
+                      toast.success('คัดลอกรหัสประจำตัวลูกค้าเรียบร้อยแล้ว');
                     }
                   }}
-                  className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all shrink-0 ml-2 cursor-pointer flex items-center gap-1.5 active:scale-95"
+                  className="ml-2 flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-amber-700 active:scale-95 sm:px-3.5 sm:py-2"
                 >
-                  <Copy className="w-3.5 h-3.5" /> Copy UID
+                  <Copy className="w-3.5 h-3.5" /> คัดลอกรหัส
                 </button>
               </div>
             </div>
 
             {/* Username Editable */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-700">Username</label>
+              <label className="block text-sm font-semibold text-slate-700">ชื่อผู้ใช้งาน</label>
               <div className="relative">
                 <input 
                   type="text" 
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 bg-white focus:outline-none focus:border-brand-blue-500 focus:ring-2 focus:ring-brand-blue-500/20 transition-all font-medium" 
-                  placeholder="Set your username"
+                  placeholder="ระบุชื่อผู้ใช้งาน"
                   required
                 />
                 <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               </div>
-              <p className="text-[11px] text-slate-400">This will be used for your profile URL and community reviews.</p>
+              <p className="text-[11px] text-slate-400">ชื่อผู้ใช้งานนี้จะแสดงในลิงก์โปรไฟล์และรีวิวของท่าน</p>
             </div>
 
             {/* Display Name Input */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-700">Full Name</label>
+              <label className="block text-sm font-semibold text-slate-700">ชื่อ-นามสกุล</label>
               <div className="relative">
                 <input 
                   type="text" 
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 bg-white focus:outline-none focus:border-brand-blue-500 focus:ring-2 focus:ring-brand-blue-500/20 transition-all font-medium" 
-                  placeholder="Enter your full name"
+                  placeholder="ระบุชื่อ-นามสกุล"
                   required
                 />
                 <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -193,32 +194,32 @@ export default function ProfileClient({ user }: ProfileClientProps) {
 
             {/* Email Address */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-700">Email Address</label>
-              <div className="flex items-center justify-between p-4 bg-slate-50/80 border border-slate-200 rounded-xl">
+              <label className="block text-sm font-semibold text-slate-700">อีเมล</label>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4">
                 <div className="flex items-center gap-3 overflow-hidden">
                   <div className="w-10 h-10 rounded-lg bg-blue-100/50 flex items-center justify-center text-brand-blue-600 shrink-0">
                     <Mail className="w-5 h-5" />
                   </div>
                   <div className="truncate">
                     <div className="text-sm font-semibold text-slate-900 truncate">{user?.email}</div>
-                    <div className="text-xs text-slate-500">Verified for login & notifications</div>
+                    <div className="text-xs text-slate-500">ยืนยันแล้วสำหรับเข้าสู่ระบบและรับการแจ้งเตือน</div>
                   </div>
                 </div>
                 <button 
                   type="button" 
-                  onClick={() => toast.info('To change your email, please check your inbox for verification link.')}
-                  className="px-3 py-1.5 bg-white border border-slate-300 hover:border-brand-blue-500 text-slate-700 hover:text-brand-blue-600 text-xs font-semibold rounded-lg shadow-2xs transition-all shrink-0 ml-2"
+                  onClick={() => toast.info('หากต้องการเปลี่ยนอีเมล กรุณาตรวจสอบลิงก์ยืนยันในกล่องจดหมายของท่าน')}
+                  className="ml-2 shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-all hover:border-brand-blue-500 hover:text-brand-blue-600"
                 >
-                  Change Email
+                  เปลี่ยนอีเมล
                 </button>
               </div>
             </div>
 
             {/* Phone Number Interactive */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-700">Phone Number</label>
-              <div className="p-4 bg-slate-50/80 border border-slate-200 rounded-xl space-y-3">
-                <div className="flex items-center justify-between">
+              <label className="block text-sm font-semibold text-slate-700">หมายเลขโทรศัพท์</label>
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4">
+                <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 overflow-hidden">
                     <div className="w-10 h-10 rounded-lg bg-emerald-100/50 flex items-center justify-center text-emerald-600 shrink-0">
                       <Phone className="w-5 h-5" />
@@ -227,12 +228,12 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                       {phone ? (
                         <>
                           <div className="text-sm font-semibold text-slate-900">{phone}</div>
-                          <div className="text-xs text-emerald-600 font-medium">Added for shipping & updates</div>
+                          <div className="text-xs text-emerald-600 font-medium">ใช้สำหรับการจัดส่งและการแจ้งข้อมูล</div>
                         </>
                       ) : (
                         <>
-                          <div className="text-sm font-medium text-slate-500 italic">Not added yet</div>
-                          <div className="text-xs text-slate-400">Add a phone number for faster checkout and delivery updates</div>
+                          <div className="text-sm font-medium text-slate-500 italic">ยังไม่ได้ระบุ</div>
+                          <div className="text-xs text-slate-400">ระบุหมายเลขโทรศัพท์เพื่อความสะดวกในการชำระเงินและรับข้อมูลการจัดส่ง</div>
                         </>
                       )}
                     </div>
@@ -248,42 +249,42 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                           : 'border-emerald-300 hover:border-emerald-500 text-emerald-700 bg-emerald-50/30'
                       }`}
                     >
-                      {phone ? <><Edit2 className="w-3 h-3" /> Edit</> : <><Plus className="w-3 h-3" /> Add Number</>}
+                      {phone ? <><Edit2 className="w-3 h-3" /> แก้ไข</> : <><Plus className="w-3 h-3" /> เพิ่มหมายเลข</>}
                     </button>
                   )}
                 </div>
 
                 {/* Input box when adding/editing phone */}
                 {isEditingPhone && (
-                  <div className="pt-2 border-t border-slate-200 flex items-center gap-2">
+                  <div className="flex flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row sm:items-center">
                     <input 
                       type="tel" 
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="e.g. (+66) 89 123 4567"
-                      className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      placeholder="ตัวอย่าง 089 123 4567"
+                      className="w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       autoFocus
                     />
                     <button 
                       type="button" 
                       onClick={() => {
                         if (phone.trim()) {
-                          toast.success('Phone number added!');
+                          toast.success('เพิ่มหมายเลขโทรศัพท์เรียบร้อยแล้ว');
                           setIsEditingPhone(false);
                         } else {
-                          toast.error('Please enter a valid phone number');
+                          toast.error('กรุณาระบุหมายเลขโทรศัพท์ที่ถูกต้อง');
                         }
                       }}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow-sm transition-colors"
+                      className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700 sm:w-auto"
                     >
-                      Confirm
+                      ยืนยัน
                     </button>
                     <button 
                       type="button" 
                       onClick={() => setIsEditingPhone(false)}
-                      className="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium px-3 py-2.5 rounded-lg transition-colors"
+                      className="w-full rounded-lg bg-slate-200 px-3 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-300 sm:w-auto"
                     >
-                      Cancel
+                      ยกเลิก
                     </button>
                   </div>
                 )}
@@ -292,8 +293,8 @@ export default function ProfileClient({ user }: ProfileClientProps) {
 
             {/* Security & Password Section */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-700">Security & Password</label>
-              <div className="p-4 bg-slate-50/80 border border-slate-200 rounded-xl space-y-3">
+              <label className="block text-sm font-semibold text-slate-700">ความปลอดภัยและรหัสผ่าน</label>
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 overflow-hidden">
                     <div className="w-10 h-10 rounded-lg bg-amber-100/60 flex items-center justify-center text-amber-600 shrink-0">
@@ -308,7 +309,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                       onClick={() => setIsEditingPassword(true)}
                       className="px-3 py-1.5 bg-white border border-slate-300 hover:border-brand-blue-500 text-slate-700 hover:text-brand-blue-600 text-xs font-semibold rounded-lg shadow-2xs transition-all shrink-0 ml-2 flex items-center gap-1.5"
                     >
-                      <Lock className="w-3 h-3" /> เปลี่ยนรหัสผ่าน (Change Password)
+                      <Lock className="w-3 h-3" /> เปลี่ยนรหัสผ่าน
                     </button>
                   )}
                 </div>
@@ -317,7 +318,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                 {isEditingPassword && (
                   <div className="pt-3 border-t border-slate-200 space-y-3 animate-fadeIn">
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600">รหัสผ่านปัจจุบัน (Current Password)</label>
+                      <label className="text-xs font-semibold text-slate-600">รหัสผ่านปัจจุบัน</label>
                       <input 
                         type="password" 
                         value={currentPassword}
@@ -328,17 +329,18 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-slate-600">รหัสผ่านใหม่ (New Password)</label>
+                        <label className="text-xs font-semibold text-slate-600">รหัสผ่านใหม่</label>
                         <input 
                           type="password" 
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="อย่างน้อย 6 ตัวอักษร"
+                          placeholder="อย่างน้อย 8 ตัวอักษร พร้อมตัวเลข"
+                          minLength={8}
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-slate-600">ยืนยันรหัสผ่านใหม่ (Confirm Password)</label>
+                        <label className="text-xs font-semibold text-slate-600">ยืนยันรหัสผ่านใหม่</label>
                         <input 
                           type="password" 
                           value={confirmNewPassword}
@@ -348,7 +350,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                         />
                       </div>
                     </div>
-                    <div className="flex justify-end gap-2 pt-1">
+                    <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                       <button 
                         type="button" 
                         disabled={isChangingPassword}
@@ -361,8 +363,8 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                             toast.error('รหัสผ่านใหม่และการยืนยันไม่ตรงกัน');
                             return;
                           }
-                          if (newPassword.length < 6) {
-                            toast.error('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร');
+                          if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+                            toast.error('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร และประกอบด้วยตัวอักษรกับตัวเลข');
                             return;
                           }
                           setIsChangingPassword(true);
@@ -383,7 +385,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                             setIsChangingPassword(false);
                           }
                         }}
-                        className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                        className="w-full rounded-lg bg-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-amber-700 disabled:opacity-50 sm:w-auto"
                       >
                         {isChangingPassword ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
                       </button>
@@ -395,7 +397,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                           setConfirmNewPassword('');
                           setIsEditingPassword(false);
                         }}
-                        className="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium px-3 py-2 rounded-lg transition-colors"
+                        className="w-full rounded-lg bg-slate-200 px-3 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-300 sm:w-auto"
                       >
                         ยกเลิก
                       </button>
@@ -412,7 +414,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
                 disabled={isLoading}
                 className="w-full sm:w-auto bg-gradient-to-r from-brand-blue-600 to-cyan-600 hover:from-brand-blue-700 hover:to-cyan-700 text-white font-bold px-8 py-3.5 rounded-xl shadow-md hover:shadow-lg hover:shadow-brand-blue-500/20 transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
               >
-                {isLoading ? 'Saving...' : 'Save Changes'}
+                {isLoading ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง'}
               </button>
             </div>
 
@@ -420,12 +422,12 @@ export default function ProfileClient({ user }: ProfileClientProps) {
         </div>
 
         {/* Avatar Upload Column - Appears at the TOP on mobile/tablet screens */}
-        <div className="xl:col-span-1 order-first xl:order-last flex flex-col items-center justify-start p-6 bg-white border border-slate-200/80 rounded-2xl shadow-xs h-fit mb-2 xl:mb-0">
-          <div className="relative group mb-6">
-            <div className="w-36 h-36 rounded-full bg-gradient-to-tr from-brand-blue-600 to-cyan-400 p-1 shadow-lg">
+        <div className="order-first mb-0 flex h-fit flex-col items-center justify-start rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm xl:order-last xl:col-span-1 xl:mb-0 xl:p-6">
+          <div className="group relative mb-4">
+            <div className="h-28 w-28 rounded-full bg-gradient-to-tr from-brand-blue-600 to-cyan-400 p-1 shadow-lg sm:h-32 sm:w-32 xl:h-36 xl:w-36">
               <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden relative">
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt="Avatar" className={`w-full h-full object-cover ${isUploadingPhoto ? 'opacity-50' : 'opacity-100'} transition-opacity`} />
+                  <img src={avatarUrl} alt="รูปโปรไฟล์" className={`w-full h-full object-cover ${isUploadingPhoto ? 'opacity-50' : 'opacity-100'} transition-opacity`} />
                 ) : (
                   <span className={`text-6xl text-brand-blue-600 font-black ${isUploadingPhoto ? 'opacity-50' : 'opacity-100'}`}>{fullName?.charAt(0) || user?.name?.charAt(0) || 'U'}</span>
                 )}
@@ -451,7 +453,7 @@ export default function ProfileClient({ user }: ProfileClientProps) {
             disabled={isUploadingPhoto}
             className="w-full bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm shadow-2xs transition-all mb-4 cursor-pointer disabled:opacity-50"
           >
-            {isUploadingPhoto ? 'Uploading...' : 'Upload New Photo'}
+            {isUploadingPhoto ? 'กำลังอัปโหลด...' : 'อัปโหลดรูปภาพใหม่'}
           </button>
           
           <input 
@@ -463,8 +465,8 @@ export default function ProfileClient({ user }: ProfileClientProps) {
           />
           
           <div className="text-center space-y-1">
-            <p className="text-xs font-medium text-slate-500">Allowed JPG, GIF or PNG</p>
-            <p className="text-[11px] text-slate-400">Maximum file size 4 MB</p>
+            <p className="text-xs font-medium text-slate-500">รองรับไฟล์รูปภาพ</p>
+            <p className="text-[11px] text-slate-400">ขนาดไฟล์สูงสุด 4 เมกะไบต์</p>
           </div>
         </div>
 

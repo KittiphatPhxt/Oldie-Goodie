@@ -8,7 +8,7 @@ async function checkAdmin() {
   const session = await auth();
   const role = (session?.user as { role?: string })?.role;
   if (!session?.user || !['ADMIN', 'MANAGER', 'STAFF'].includes(role || '')) {
-    throw new Error('Unauthorized');
+    throw new Error('ท่านไม่มีสิทธิ์ดำเนินการ');
   }
 }
 
@@ -31,7 +31,7 @@ export async function getUserNotifications() {
 
     return { success: true, notifications, unreadCount };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch notifications';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถเรียกดูการแจ้งเตือนได้';
     return { success: false, error: message, notifications: [], unreadCount: 0 };
   }
 }
@@ -39,7 +39,7 @@ export async function getUserNotifications() {
 export async function markAsRead(id: string) {
   try {
     const session = await auth();
-    if (!session?.user?.id) return { success: false, error: 'Unauthorized' };
+    if (!session?.user?.id) return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนดำเนินการ' };
 
     await prisma.notification.updateMany({
       where: { id, userId: session.user.id },
@@ -49,7 +49,7 @@ export async function markAsRead(id: string) {
     revalidatePath('/');
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to mark as read';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถบันทึกสถานะการอ่านได้';
     return { success: false, error: message };
   }
 }
@@ -57,7 +57,7 @@ export async function markAsRead(id: string) {
 export async function markAllAsRead() {
   try {
     const session = await auth();
-    if (!session?.user?.id) return { success: false, error: 'Unauthorized' };
+    if (!session?.user?.id) return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนดำเนินการ' };
 
     await prisma.notification.updateMany({
       where: { userId: session.user.id, isRead: false },
@@ -67,7 +67,7 @@ export async function markAllAsRead() {
     revalidatePath('/');
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to mark all as read';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถบันทึกสถานะการอ่านทั้งหมดได้';
     return { success: false, error: message };
   }
 }
@@ -109,7 +109,7 @@ export async function sendBroadcastNotification(data: {
 
     return { success: true, count: users.length };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to broadcast notification';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถส่งประกาศได้';
     return { success: false, error: message };
   }
 }
@@ -156,7 +156,7 @@ export async function sendDirectNotification(data: {
 
     return { success: true, notification };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to send direct notification';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถส่งการแจ้งเตือนได้';
     return { success: false, error: message };
   }
 }
@@ -182,7 +182,7 @@ export async function createSystemNotification(data: {
     });
     return { success: true };
   } catch (error) {
-    console.error('Failed to create system notification:', error);
+    console.error('ไม่สามารถสร้างการแจ้งเตือนของระบบได้:', error);
     return { success: false };
   }
 }

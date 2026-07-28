@@ -18,17 +18,5 @@ export default async function AddressesPage() {
     ]
   });
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <h1 className="text-xl md:text-2xl font-extrabold text-slate-900">My Addresses</h1>
-          <p className="text-xs md:text-sm text-slate-500 mt-1">Manage your shipping and billing addresses for fast checkout.</p>
-        </div>
-      </div>
-      
-      <AddressBook initialAddresses={addresses} />
-    </div>
-  );
+  return <AddressBook initialAddresses={addresses} />;
 }

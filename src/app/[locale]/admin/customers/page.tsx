@@ -29,5 +29,5 @@ export default async function AdminCustomersPage() {
     orderBy: { createdAt: 'desc' },
   });
 
-  return <CustomersClient initialCustomers={customers as any} />;
+  return <CustomersClient initialCustomers={customers} />;
 }

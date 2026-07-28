@@ -60,7 +60,7 @@ export default function NotificationsClient() {
         }
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Error sending notification';
+      const message = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดระหว่างส่งการแจ้งเตือน';
       setStatus({ type: 'error', message });
     } finally {
       setLoading(false);
@@ -68,14 +68,14 @@ export default function NotificationsClient() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div>
+    <div className="mx-auto max-w-4xl space-y-5 sm:space-y-6">
+      <div className="rounded-2xl border border-sky-100 bg-gradient-to-r from-sky-100/80 via-white to-cyan-50 p-4 shadow-sm sm:p-6">
         <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
           <Bell className="w-7 h-7 text-brand-blue-600" />
-          ศูนย์ส่งข้อความแจ้งเตือนลูกค้า (Push Notification Hub)
+          ศูนย์ส่งข้อความแจ้งเตือนลูกค้า
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          ส่งประกาศโปรโมชั่นให้ลูกค้าทุกคนพร้อมกัน หรือยิงข้อความเซอร์ไพรส์รายบุคคลโดยใช้ User ID
+          ส่งประกาศและโปรโมชั่นให้ลูกค้าทุกคนพร้อมกัน หรือส่งข้อความเฉพาะรายด้วยรหัสลูกค้า
         </p>
       </div>
 
@@ -96,10 +96,10 @@ export default function NotificationsClient() {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm">
         <div className="p-6 border-b border-slate-100 bg-slate-50/50">
           <label className="block text-xs font-semibold text-slate-700 uppercase mb-3">
-            เลือกรูปแบบการส่งแจ้งเตือน (Target Mode)
+            เลือกรูปแบบการส่งแจ้งเตือน
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <button
@@ -118,7 +118,7 @@ export default function NotificationsClient() {
                 <Globe className="w-6 h-6" />
               </div>
               <div>
-                <div className="font-bold text-sm">🌐 ประกาศหาทุกคน (Broadcast)</div>
+                <div className="font-bold text-sm">🌐 ประกาศถึงลูกค้าทุกท่าน</div>
                 <div className="text-xs text-slate-500 mt-0.5">ส่งเข้ากระดิ่งแจ้งเตือนของลูกค้าทุกคนในระบบ</div>
               </div>
             </button>
@@ -139,8 +139,8 @@ export default function NotificationsClient() {
                 <User className="w-6 h-6" />
               </div>
               <div>
-                <div className="font-bold text-sm">👤 ยิงรายคนโดยใช้ UID / Email</div>
-                <div className="text-xs text-slate-500 mt-0.5">ระบุ User ID หรืออีเมลเพื่อส่งข้อความส่วนตัว</div>
+                <div className="font-bold text-sm">👤 ส่งรายบุคคลด้วยรหัสผู้ใช้หรืออีเมล</div>
+                <div className="text-xs text-slate-500 mt-0.5">ระบุรหัสผู้ใช้หรืออีเมลเพื่อส่งข้อความส่วนตัว</div>
               </div>
             </button>
           </div>
@@ -150,7 +150,7 @@ export default function NotificationsClient() {
           {mode === 'DIRECT' && (
             <div className="bg-amber-50/50 p-4 rounded-xl border border-amber-200/60">
               <label className="block text-xs font-semibold text-amber-900 uppercase mb-1">
-                ระบุ User ID หรือ อีเมลของลูกค้าเป้าหมาย *
+                ระบุรหัสลูกค้าหรืออีเมลของลูกค้าเป้าหมาย *
               </label>
               <input
                 type="text"
@@ -161,14 +161,14 @@ export default function NotificationsClient() {
                 className="w-full px-4 py-2.5 bg-white border border-amber-300 rounded-xl text-sm font-mono focus:outline-none focus:border-amber-500"
               />
               <p className="text-xs text-amber-700 mt-1.5">
-                💡 สามารถดู User ID ของลูกค้าแต่ละท่านได้ที่เมนู <b>&quot;Customers&quot;</b> หรือใช้ Email ก็ได้ครับ
+                💡 สามารถดูรหัสผู้ใช้ของลูกค้าแต่ละท่านได้ที่เมนู <b>&quot;ลูกค้า&quot;</b> หรือใช้อีเมลก็ได้
               </p>
             </div>
           )}
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              หัวข้อแจ้งเตือน (Title) *
+              หัวข้อแจ้งเตือน *
             </label>
             <input
               type="text"
@@ -182,7 +182,7 @@ export default function NotificationsClient() {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              ข้อความรายละเอียด (Message) *
+              ข้อความรายละเอียด *
             </label>
             <textarea
               required
@@ -198,7 +198,7 @@ export default function NotificationsClient() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-xs font-semibold text-slate-700 uppercase">
-                  ลิงก์เมื่อกดคลิก (Target URL Link)
+                  ลิงก์ปลายทางเมื่อกดการแจ้งเตือน
                 </label>
                 {formData.link && (
                   <button
@@ -242,25 +242,25 @@ export default function NotificationsClient() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                ประเภทหมวดหมู่ไอคอน (Notification Type)
+                ประเภทการแจ้งเตือน
               </label>
               <select
                 value={formData.type}
                 onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                 className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:border-brand-blue-500"
               >
-                <option value="announcement">📣 ประกาศโปรโมชั่น / ข่าวสาร (Announcement)</option>
-                <option value="promotion">🎁 โค้ดส่วนลดและของขวัญ (Promotion)</option>
-                <option value="system">⚙️ ระบบ / อัปเดตทั่วไป (System)</option>
+                <option value="announcement">📣 ประกาศโปรโมชั่น / ข่าวสาร</option>
+                <option value="promotion">🎁 โค้ดส่วนลดและของขวัญ</option>
+                <option value="system">⚙️ ระบบ / การอัปเดตทั่วไป</option>
               </select>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 flex justify-end">
+          <div className="flex justify-stretch border-t border-slate-100 pt-4 sm:justify-end">
             <button
               type="submit"
               disabled={loading}
-              className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium px-6 py-3 rounded-xl text-sm flex items-center gap-2 shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-6 py-3 text-sm font-bold text-white shadow-md transition-all hover:bg-sky-600 hover:shadow-lg disabled:opacity-50 sm:w-auto"
             >
               {loading ? (
                 <>

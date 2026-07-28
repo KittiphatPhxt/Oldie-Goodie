@@ -8,7 +8,7 @@ export async function addToCart(productId: string, quantity: number = 1, size?: 
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return { success: false, error: 'Unauthorized', requireLogin: true };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนเพิ่มสินค้าลงตะกร้า', requireLogin: true };
     }
 
     const userId = session.user.id;
@@ -46,9 +46,9 @@ export async function addToCart(productId: string, quantity: number = 1, size?: 
     revalidatePath('/', 'layout');
     
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error adding to cart:', error);
-    return { success: false, error: error.message || 'Failed to add to cart' };
+    return { success: false, error: 'ไม่สามารถเพิ่มสินค้าลงตะกร้าได้ในขณะนี้' };
   }
 }
 
@@ -56,7 +56,7 @@ export async function updateCartItemQuantity(cartItemId: string, quantity: numbe
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return { success: false, error: 'Unauthorized' };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนแก้ไขตะกร้าสินค้า' };
     }
 
     // Ensure quantity is valid
@@ -75,9 +75,9 @@ export async function updateCartItemQuantity(cartItemId: string, quantity: numbe
 
     revalidatePath('/', 'layout');
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating cart quantity:', error);
-    return { success: false, error: error.message || 'Failed to update quantity' };
+    return { success: false, error: 'ไม่สามารถปรับจำนวนสินค้าได้ในขณะนี้' };
   }
 }
 
@@ -85,7 +85,7 @@ export async function removeCartItem(cartItemId: string) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return { success: false, error: 'Unauthorized' };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบก่อนแก้ไขตะกร้าสินค้า' };
     }
 
     // Verify ownership and delete
@@ -98,8 +98,8 @@ export async function removeCartItem(cartItemId: string) {
 
     revalidatePath('/', 'layout');
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error removing cart item:', error);
-    return { success: false, error: error.message || 'Failed to remove item' };
+    return { success: false, error: 'ไม่สามารถนำสินค้าออกจากตะกร้าได้ในขณะนี้' };
   }
 }

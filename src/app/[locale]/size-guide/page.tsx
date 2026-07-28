@@ -19,28 +19,28 @@ export default async function SizeGuidePage() {
         </div>
         
         <div className="bg-slate-50 rounded-3xl p-6 md:p-10 border border-slate-100 mb-10">
-          <h2 className="text-xl font-bold text-slate-900 mb-6">วิธีการวัดขนาดเสื้อยืดและแจ็คเก็ต (T-Shirts & Jackets)</h2>
+          <h2 className="text-xl font-bold text-slate-900 mb-6">วิธีการวัดขนาดเสื้อยืดและแจ็กเก็ต</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
             <div className="space-y-6">
               <div className="flex gap-4">
                 <div className="w-8 h-8 bg-white border border-slate-200 rounded-full flex items-center justify-center text-brand-blue-600 font-bold shrink-0">1</div>
                 <div>
-                  <h3 className="font-bold text-slate-800">รอบอก (Chest)</h3>
+                  <h3 className="font-bold text-slate-800">รอบอก</h3>
                   <p className="text-sm text-slate-600 mt-1">วัดจากใต้รักแร้ซ้ายไปขวา แล้วคูณสอง (เช่น วัดได้ 20 นิ้ว = รอบอก 40 นิ้ว)</p>
                 </div>
               </div>
               <div className="flex gap-4">
                 <div className="w-8 h-8 bg-white border border-slate-200 rounded-full flex items-center justify-center text-brand-blue-600 font-bold shrink-0">2</div>
                 <div>
-                  <h3 className="font-bold text-slate-800">ความยาว (Length)</h3>
+                  <h3 className="font-bold text-slate-800">ความยาว</h3>
                   <p className="text-sm text-slate-600 mt-1">วัดจากจุดสูงสุดของคอเสื้อด้านหลัง จนถึงชายเสื้อด้านล่าง</p>
                 </div>
               </div>
               <div className="flex gap-4">
                 <div className="w-8 h-8 bg-white border border-slate-200 rounded-full flex items-center justify-center text-brand-blue-600 font-bold shrink-0">3</div>
                 <div>
-                  <h3 className="font-bold text-slate-800">ความยาวแขน (Sleeve)</h3>
+                  <h3 className="font-bold text-slate-800">ความยาวแขน</h3>
                   <p className="text-sm text-slate-600 mt-1">วัดจากรอยต่อหัวไหล่ จนถึงปลายแขนเสื้อ</p>
                 </div>
               </div>
@@ -50,30 +50,30 @@ export default async function SizeGuidePage() {
               <table className="w-full text-sm text-center">
                 <thead>
                   <tr className="border-b-2 border-brand-blue-100 bg-brand-blue-50/50">
-                    <th className="py-3 px-2 font-bold text-slate-800">Size โดยประมาณ</th>
+                    <th className="py-3 px-2 font-bold text-slate-800">ขนาดโดยประมาณ</th>
                     <th className="py-3 px-2 font-bold text-slate-800">รอบอก (นิ้ว)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-600">
                   <tr className="hover:bg-slate-50 transition-colors">
                     <td className="py-3 font-semibold text-slate-900">S</td>
-                    <td className="py-3">34" - 36"</td>
+                    <td className="py-3">34–36 นิ้ว</td>
                   </tr>
                   <tr className="hover:bg-slate-50 transition-colors">
                     <td className="py-3 font-semibold text-slate-900">M</td>
-                    <td className="py-3">38" - 40"</td>
+                    <td className="py-3">38–40 นิ้ว</td>
                   </tr>
                   <tr className="hover:bg-slate-50 transition-colors">
                     <td className="py-3 font-semibold text-slate-900">L</td>
-                    <td className="py-3">42" - 44"</td>
+                    <td className="py-3">42–44 นิ้ว</td>
                   </tr>
                   <tr className="hover:bg-slate-50 transition-colors">
                     <td className="py-3 font-semibold text-slate-900">XL</td>
-                    <td className="py-3">46" - 48"</td>
+                    <td className="py-3">46–48 นิ้ว</td>
                   </tr>
                   <tr className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 font-semibold text-slate-900">2XL (Oversize)</td>
-                    <td className="py-3">50" ขึ้นไป</td>
+                    <td className="py-3 font-semibold text-slate-900">2XL (ทรงโอเวอร์ไซซ์)</td>
+                    <td className="py-3">50 นิ้วขึ้นไป</td>
                   </tr>
                 </tbody>
               </table>

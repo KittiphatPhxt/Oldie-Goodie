@@ -2,6 +2,9 @@ import { getTranslations } from 'next-intl/server';
 
 export default async function PrivacyPolicyPage() {
   const t = await getTranslations('Footer');
+  const storeEmail = process.env.NEXT_PUBLIC_STORE_EMAIL;
+  const storePhone = process.env.NEXT_PUBLIC_STORE_PHONE;
+  const storeAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS;
 
   return (
     <div className="min-h-screen bg-white">
@@ -14,7 +17,7 @@ export default async function PrivacyPolicyPage() {
           </p>
 
           <p>
-            บริษัท โอลดี้ กู๊ดดี้ จำกัด ("เรา" "บริษัท" หรือ "Oldie Goodie") ให้ความสำคัญและเคารพสิทธิความเป็นส่วนตัวของข้อมูลส่วนบุคคลของท่าน 
+            ร้าน Oldie Goodie ให้ความสำคัญและเคารพสิทธิความเป็นส่วนตัวของข้อมูลส่วนบุคคลของท่าน
             นโยบายความเป็นส่วนตัวฉบับนี้จัดทำขึ้นเพื่อให้ท่านรับทราบถึงนโยบายในการจัดเก็บ รวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลของท่าน 
             ในฐานะผู้ใช้งานเว็บไซต์และแพลตฟอร์มของ Oldie Goodie อย่างเป็นทางการ ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)
           </p>
@@ -24,10 +27,10 @@ export default async function PrivacyPolicyPage() {
             เราทำการรวบรวมข้อมูลส่วนบุคคลของท่านเพื่อมอบประสบการณ์การช้อปปิ้งที่ดีที่สุด โดยข้อมูลที่เราจัดเก็บอาจประกอบด้วย:
           </p>
           <ul className="list-disc pl-6 space-y-2 mb-6">
-            <li><strong>ข้อมูลระบุตัวตน:</strong> ชื่อ-นามสกุล, ชื่อผู้ใช้งาน (Username), วันเดือนปีเกิด</li>
-            <li><strong>ข้อมูลการติดต่อ:</strong> ที่อยู่อีเมล, หมายเลขโทรศัพท์, ที่อยู่สำหรับการจัดส่งและการเรียกเก็บเงิน</li>
-            <li><strong>ข้อมูลการทำธุรกรรม:</strong> ประวัติการสั่งซื้อ, รายละเอียดการชำระเงิน (เราไม่จัดเก็บข้อมูลหมายเลขบัตรเครดิตของท่านโดยตรง แต่ดำเนินการผ่านผู้ให้บริการรับชำระเงินที่ได้มาตรฐานความปลอดภัย)</li>
-            <li><strong>ข้อมูลทางเทคนิค:</strong> หมายเลขไอพี (IP Address), ข้อมูลเบราว์เซอร์, ประวัติการเข้าชมเว็บไซต์ (Cookies)</li>
+            <li><strong>ข้อมูลระบุตัวตน:</strong> ชื่อ-นามสกุลและชื่อผู้ใช้งาน</li>
+            <li><strong>ข้อมูลการติดต่อ:</strong> อีเมล หมายเลขโทรศัพท์ และที่อยู่สำหรับจัดส่ง</li>
+            <li><strong>ข้อมูลการทำธุรกรรม:</strong> ประวัติคำสั่งซื้อและหลักฐานการชำระเงินผ่านพร้อมเพย์</li>
+            <li><strong>ข้อมูลทางเทคนิค:</strong> หมายเลขไอพี, ข้อมูลเบราว์เซอร์, ประวัติการเข้าชมเว็บไซต์ และคุกกี้</li>
           </ul>
 
           <h2 className="text-xl font-bold text-slate-900 mt-10 mb-4">2. วัตถุประสงค์ในการใช้ข้อมูลส่วนบุคคล</h2>
@@ -51,7 +54,7 @@ export default async function PrivacyPolicyPage() {
           <ul className="list-disc pl-6 space-y-2 mb-6">
             <li>สิทธิในการขอเข้าถึงและขอรับสำเนาข้อมูลส่วนบุคคลของท่าน</li>
             <li>สิทธิในการขอแก้ไขข้อมูลส่วนบุคคลให้ถูกต้อง เป็นปัจจุบัน และสมบูรณ์</li>
-            <li>สิทธิในการขอให้ลบ หรือทำลายข้อมูลส่วนบุคคลของท่าน (Right to be forgotten)</li>
+            <li>สิทธิในการขอให้ลบหรือทำลายข้อมูลส่วนบุคคลของท่าน</li>
             <li>สิทธิในการเพิกถอนความยินยอมในการประมวลผลข้อมูลส่วนบุคคลที่ท่านเคยให้ไว้กับเรา</li>
           </ul>
 
@@ -60,10 +63,13 @@ export default async function PrivacyPolicyPage() {
             หากท่านมีข้อสงสัยเกี่ยวกับนโยบายความเป็นส่วนตัวฉบับนี้ หรือต้องการใช้สิทธิในฐานะเจ้าของข้อมูลส่วนบุคคล ท่านสามารถติดต่อเราได้ที่:
           </p>
           <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 mt-4">
-            <p className="mb-2"><strong>บริษัท โอลดี้ กู๊ดดี้ จำกัด (Oldie Goodie)</strong></p>
-            <p className="mb-2">{t('address')}</p>
-            <p className="mb-2">{t('email')}</p>
-            <p>{t('phone')}</p>
+            <p className="mb-2"><strong>ร้าน Oldie Goodie</strong></p>
+            {storeAddress && <p className="mb-2">{storeAddress}</p>}
+            {storeEmail && <p className="mb-2">{storeEmail}</p>}
+            {storePhone && <p>{storePhone}</p>}
+            {!storeAddress && !storeEmail && !storePhone && (
+              <p>กรุณาติดต่อผ่านแบบฟอร์มในหน้าติดต่อเรา</p>
+            )}
           </div>
         </div>
       </div>

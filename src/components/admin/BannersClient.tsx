@@ -18,12 +18,6 @@ interface Banner {
   createdAt: string | Date;
 }
 
-const IMAGE_PRESETS = [
-  { label: 'รูปตัวอย่าง 1 (แบนเนอร์โปรโมชั่น)', url: 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&auto=format&fit=crop&q=80' },
-  { label: 'รูปตัวอย่าง 2 (แบนเนอร์สินค้าใหม่)', url: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600&auto=format&fit=crop&q=80' },
-  { label: 'รูปตัวอย่าง 3 (แบนเนอร์คอลเลกชัน)', url: 'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=600&auto=format&fit=crop&q=80' },
-];
-
 export default function BannersClient({ initialBanners }: { initialBanners: Banner[] }) {
   const [banners, setBanners] = useState<Banner[]>(initialBanners);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -114,7 +108,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
         }
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Error managing banner';
+      const message = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดระหว่างจัดการแบนเนอร์';
       toast.error(message);
     } finally {
       setLoading(false);
@@ -157,15 +151,15 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
   };
 
   return (
-    <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-5 sm:space-y-6">
       {/* Header section */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-sky-100 bg-gradient-to-r from-sky-100/80 via-white to-cyan-50 p-4 shadow-sm sm:flex-row sm:items-center sm:p-6">
         <div>
           <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2.5">
             <div className="p-2.5 bg-brand-blue-50 text-brand-blue-600 rounded-xl">
               <Megaphone className="w-6 h-6" />
             </div>
-            <span>จัดการแบนเนอร์ป๊อปอัป (Popup Banners)</span>
+            <span>จัดการแบนเนอร์ป๊อปอัป</span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             ตั้งค่าแบนเนอร์ป๊อปอัปเพื่อแสดงโปรโมชั่นหรือประกาศสำคัญบนหน้าเว็บไซต์ (ระบบรองรับการแสดงผลแบบรูปภาพโปสเตอร์)
@@ -182,7 +176,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
       {/* Live Preview Section */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4 flex items-center gap-2">
-          <ImageIcon className="w-4 h-4 text-brand-blue-500" /> ตัวอย่างการแสดงผลบนหน้าเว็บไซต์ (Active Preview)
+          <ImageIcon className="w-4 h-4 text-brand-blue-500" /> ตัวอย่างการแสดงผลบนหน้าเว็บไซต์
         </h2>
         {activeBanner ? (
           <div className="bg-slate-100 p-8 rounded-2xl flex items-center justify-center relative overflow-hidden border border-slate-200">
@@ -193,7 +187,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                     <X className="w-4 h-4" />
                   </div>
                   <div className="w-full rounded-2xl overflow-hidden shadow-lg bg-white border border-slate-200">
-                    <img src={activeBanner.imageUrl} alt="Preview" className="w-full h-auto object-cover" />
+                    <img src={activeBanner.imageUrl} alt="ตัวอย่างแบนเนอร์" className="w-full h-auto object-cover" />
                   </div>
                 </div>
                 <div className="mt-4 bg-white px-4 py-2.5 rounded-xl shadow-sm border border-slate-200">
@@ -226,11 +220,11 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="admin-responsive-table w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50 text-slate-500 text-xs uppercase font-bold tracking-wider">
                 <th className="py-3.5 px-6">รูปภาพ</th>
-                <th className="py-3.5 px-6">ชื่อแบนเนอร์ (Title)</th>
+                <th className="py-3.5 px-6">ชื่อแบนเนอร์</th>
                 <th className="py-3.5 px-6">ปุ่มและลิงก์</th>
                 <th className="py-3.5 px-6">สถานะ</th>
                 <th className="py-3.5 px-6 text-right">จัดการ</th>
@@ -239,31 +233,31 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
             <tbody className="divide-y divide-slate-100 text-sm">
               {banners.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400">
+                  <td colSpan={5} data-empty className="py-12 text-center text-slate-400">
                     ยังไม่มีข้อมูล กดปุ่ม &quot;เพิ่มแบนเนอร์ใหม่&quot; ด้านบนเพื่อเริ่มต้น
                   </td>
                 </tr>
               ) : (
                 banners.map((banner) => (
                   <tr key={banner.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-4 px-6 w-28">
+                    <td data-label="รูปภาพ" className="py-4 px-6 w-28">
                       {banner.imageUrl ? (
                         <div className="w-16 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shadow-xs">
                           <img src={banner.imageUrl} alt="" className="w-full h-full object-cover" />
                         </div>
                       ) : (
                         <div className="w-16 h-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-xs font-mono">
-                          No Img
+                          ไม่มีรูปภาพ
                         </div>
                       )}
                     </td>
-                    <td className="py-4 px-6 max-w-xs">
+                    <td data-label="ชื่อแบนเนอร์" className="py-4 px-6 max-w-xs">
                       <div className="font-medium text-slate-900 truncate">{banner.title}</div>
                       {banner.description && (
                         <div className="text-xs text-slate-500 truncate mt-0.5">{banner.description}</div>
                       )}
                     </td>
-                    <td className="py-4 px-6">
+                    <td data-label="ปุ่มและลิงก์" className="py-4 px-6">
                       <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium border border-slate-200 mb-1">
                         <span>{banner.buttonText || 'ช้อปเลย >'}</span>
                       </div>
@@ -271,7 +265,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                         {banner.linkUrl || 'ไม่มีลิงก์'}
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td data-label="สถานะ" className="py-4 px-6">
                       <button
                         onClick={() => handleToggle(banner.id, banner.isActive)}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
@@ -291,7 +285,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                         )}
                       </button>
                     </td>
-                    <td className="py-4 px-6 text-right space-x-2">
+                    <td data-label="จัดการ" className="py-4 px-6 text-right space-x-2">
                       <button
                         onClick={() => openEditModal(banner)}
                         className="p-2 text-slate-400 hover:text-brand-blue-600 hover:bg-brand-blue-50 rounded-lg transition-colors cursor-pointer inline-flex border border-transparent hover:border-brand-blue-100"
@@ -317,9 +311,9 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
 
       {/* Modal Section */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+        <div className="admin-mobile-modal fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/40 p-3 backdrop-blur-sm sm:p-4">
+          <div role="dialog" aria-modal="true" className="max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-sky-100 bg-white shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-sky-100 bg-white p-4 sm:p-6">
               <h3 className="font-bold text-lg text-slate-900 flex items-center gap-2">
                 {editingId ? <Edit2 className="w-5 h-5 text-brand-blue-500" /> : <Plus className="w-5 h-5 text-brand-blue-500" />}
                 {editingId ? 'แก้ไขแบนเนอร์' : 'เพิ่มแบนเนอร์ใหม่'}
@@ -332,12 +326,12 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-5 p-4 sm:space-y-6 sm:p-6">
               {/* Image URL with upload */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-sm font-bold text-slate-700">
-                    รูปภาพโปสเตอร์ (Image URL) *
+                    รูปภาพโปสเตอร์ *
                   </label>
                   {formData.imageUrl && (
                     <button
@@ -349,7 +343,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                     </button>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     type="text"
                     required
@@ -358,27 +352,11 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                     onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
                     className="flex-1 px-4 py-2 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:border-brand-blue-500 focus:ring-1 focus:ring-brand-blue-500"
                   />
-                  <label className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer flex items-center gap-2 flex-shrink-0 transition-colors">
+                  <label className="flex w-full flex-shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200 sm:w-auto">
                     {uploading ? <Loader2 className="w-4 h-4 animate-spin text-brand-blue-500" /> : <ImageIcon className="w-4 h-4 text-brand-blue-500" />}
                     <span>อัปโหลดรูป</span>
                     <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" disabled={uploading} />
                   </label>
-                </div>
-                <div className="mt-2.5">
-                  <select
-                    onChange={(e) => {
-                      if (e.target.value !== undefined) {
-                        setFormData({ ...formData, imageUrl: e.target.value });
-                      }
-                    }}
-                    value={formData.imageUrl}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-brand-blue-500 cursor-pointer"
-                  >
-                    <option value="">เลือกรูปภาพตัวอย่าง (Presets)...</option>
-                    {IMAGE_PRESETS.map((p, idx) => (
-                      <option key={idx} value={p.url}>{p.label}</option>
-                    ))}
-                  </select>
                 </div>
               </div>
 
@@ -413,7 +391,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-sm font-bold text-slate-700">
-                      ลิงก์เมื่อคลิกรูปภาพ (Target URL)
+                      ลิงก์เมื่อคลิกรูปภาพ
                     </label>
                     {formData.linkUrl && (
                       <button
@@ -442,7 +420,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                       value={formData.linkUrl}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-brand-blue-500 cursor-pointer"
                     >
-                      <option value="">เลือกเส้นทางลัด (Shortcuts)...</option>
+                      <option value="">เลือกเส้นทางลัด...</option>
                       <option value="/products">หน้ารวมสินค้าทั้งหมด</option>
                       <option value="/cart">หน้าตะกร้าสินค้า</option>
                       <option value="/profile">หน้าโปรไฟล์ลูกค้า</option>
@@ -469,7 +447,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
 
               <div className="p-4 bg-brand-blue-50/50 rounded-xl border border-brand-blue-100 flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-sm text-brand-blue-900">สถานะเปิดใช้งาน (Active Status)</div>
+                  <div className="font-bold text-sm text-brand-blue-900">สถานะเปิดใช้งาน</div>
                   <div className="text-xs text-brand-blue-600/70">เปิดใช้งานแบนเนอร์นี้บนหน้าเว็บไซต์ทันที (แบนเนอร์อื่นจะถูกปิด)</div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
@@ -483,7 +461,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                 </label>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
+              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
@@ -494,7 +472,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                 <button
                   type="submit"
                   disabled={loading}
-                  className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium px-6 py-2 rounded-xl shadow-sm hover:shadow-md transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-blue-600 px-6 py-2 text-center font-medium text-white shadow-sm transition-all hover:bg-brand-blue-700 hover:shadow-md disabled:opacity-50"
                 >
                   {loading ? (
                     <>

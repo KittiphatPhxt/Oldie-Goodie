@@ -36,6 +36,10 @@ interface Product {
 }
 
 const DEFAULT_SIZES: Record<string, number | string> = { S: 0, M: 0, L: 0, XL: 0, '2XL': 0, '3XL': 0, 'Free Size': 0 };
+const COLOR_OPTIONS = [
+  ['Black', 'ดำ'], ['White', 'ขาว'], ['Navy', 'กรมท่า'], ['Grey', 'เทา'], ['Red', 'แดง'],
+  ['Beige', 'เบจ'], ['Brown', 'น้ำตาล'], ['Blue', 'น้ำเงิน'], ['Green', 'เขียว'], ['Pink', 'ชมพู'],
+] as const;
 
 export default function ProductsClient({
   initialProducts,
@@ -58,14 +62,14 @@ export default function ProductsClient({
     originalPrice: '',
     stock: '',
     sizeStocks: { ...DEFAULT_SIZES },
-    colors: 'Black, White, Blue',
-    material: '100% Cotton Premium',
-    shipsFrom: 'Bangkok, Thailand',
+    colors: 'ดำ, ขาว, น้ำเงิน',
+    material: 'ผ้าฝ้ายคุณภาพสูง 100%',
+    shipsFrom: 'กรุงเทพมหานคร ประเทศไทย',
     categoryId: categories[0]?.id || '',
     imageUrl: '',
     images: [] as string[],
     discountBadge: '',
-    conditionBadge: ' Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)',
+    conditionBadge: 'สินค้าวินเทจมือสอง มีเพียงชิ้นเดียว',
     soldCount: '0',
   });
 
@@ -78,14 +82,14 @@ export default function ProductsClient({
       originalPrice: '',
       stock: '0',
       sizeStocks: { ...DEFAULT_SIZES },
-      colors: 'Black, White, Blue',
-      material: '100% Cotton Premium',
-      shipsFrom: 'Bangkok, Thailand',
+      colors: 'ดำ, ขาว, น้ำเงิน',
+      material: 'ผ้าฝ้ายคุณภาพสูง 100%',
+      shipsFrom: 'กรุงเทพมหานคร ประเทศไทย',
       categoryId: categories[0]?.id || '',
       imageUrl: '',
       images: [] as string[],
       discountBadge: '',
-      conditionBadge: '✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)',
+      conditionBadge: 'สินค้าวินเทจมือสอง มีเพียงชิ้นเดียว',
       soldCount: '0',
     });
     setIsModalOpen(true);
@@ -119,14 +123,14 @@ export default function ProductsClient({
       originalPrice: product.originalPrice ? product.originalPrice.toString() : '',
       stock: product.stock.toString(),
       sizeStocks: parsedSizes,
-      colors: product.colors || 'Black, White, Blue',
-      material: product.material || '100% Cotton Premium',
-      shipsFrom: product.shipsFrom || 'Bangkok, Thailand',
+      colors: product.colors || 'ดำ, ขาว, น้ำเงิน',
+      material: product.material || 'ผ้าฝ้ายคุณภาพสูง 100%',
+      shipsFrom: product.shipsFrom || 'กรุงเทพมหานคร ประเทศไทย',
       categoryId: product.categoryId,
       imageUrl: product.imageUrl || '',
       images: parsedImages,
       discountBadge: product.discountBadge || '',
-      conditionBadge: product.conditionBadge || '✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)',
+      conditionBadge: product.conditionBadge || 'สินค้าวินเทจมือสอง มีเพียงชิ้นเดียว',
       soldCount: product.soldCount !== undefined ? product.soldCount.toString() : '0',
     });
     setIsModalOpen(true);
@@ -157,10 +161,10 @@ export default function ProductsClient({
           };
         });
       } else {
-        toast.error('Failed to upload image(s)');
+        toast.error('ไม่สามารถอัปโหลดรูปภาพได้');
       }
     } catch (err) {
-      toast.error('Failed to upload image(s)');
+      toast.error('ไม่สามารถอัปโหลดรูปภาพได้');
     } finally {
       setUploading(false);
     }
@@ -230,75 +234,76 @@ export default function ProductsClient({
         });
       }
       setIsModalOpen(false);
-      toast.success(editingProduct ? 'Product updated successfully!' : 'Product created successfully!');
+      toast.success(editingProduct ? 'ปรับปรุงสินค้าเรียบร้อยแล้ว' : 'เพิ่มสินค้าเรียบร้อยแล้ว');
       setTimeout(() => window.location.reload(), 1000);
-    } catch (err: any) {
-      toast.error(err.message || 'Error saving product');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'ไม่สามารถบันทึกสินค้าได้');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this product?')) return;
+    if (!confirm('ยืนยันการลบสินค้านี้หรือไม่')) return;
     try {
       const res = await deleteProduct(id);
       if (res.success) {
         setProducts(products.filter((p) => p.id !== id));
-        toast.success('Product deleted successfully');
+        toast.success('ลบสินค้าเรียบร้อยแล้ว');
       } else {
-        toast.error(res.error || 'Failed to delete product');
+        toast.error(res.error || 'ไม่สามารถลบสินค้าได้');
       }
-    } catch (err: any) {
-      toast.error('Failed to delete product');
+    } catch (err: unknown) {
+      toast.error('ไม่สามารถลบสินค้าได้');
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col gap-4 rounded-2xl border border-sky-100 bg-gradient-to-r from-sky-100/80 via-white to-cyan-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <h2 className="text-2xl font-bold text-slate-800">Products</h2>
-          <p className="text-sm text-slate-500">Manage store inventory and product listings</p>
+          <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">สินค้า</h2>
+          <p className="text-sm text-slate-500">จัดการคลังสินค้าและรายการสินค้าของร้าน</p>
         </div>
         <button
           onClick={openAddModal}
-          className="bg-brand-blue-500 text-white px-4 py-2.5 rounded-lg font-medium hover:bg-brand-blue-600 transition-colors flex items-center gap-2 shadow-sm"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 font-bold text-white shadow-sm transition-colors hover:bg-sky-600 sm:w-auto"
         >
           <Plus className="w-4 h-4" />
-          Add Product
+          เพิ่มสินค้า
         </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm">
         {products.length === 0 ? (
           <div className="p-12 text-center text-slate-500">
-            <p>No products available yet. Click "Add Product" to get started.</p>
+            <p>ยังไม่มีสินค้า กรุณาเลือก “เพิ่มสินค้า” เพื่อเริ่มต้น</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-600">
+            <table className="admin-responsive-table w-full text-left text-sm text-slate-600">
               <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-100">
                 <tr>
-                  <th className="px-6 py-4">Product</th>
-                  <th className="px-6 py-4">Category</th>
-                  <th className="px-6 py-4">Price</th>
-                  <th className="px-6 py-4">Stock</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                  <th className="px-6 py-4">สินค้า</th>
+                  <th className="px-6 py-4">หมวดหมู่</th>
+                  <th className="px-6 py-4">ราคา</th>
+                  <th className="px-6 py-4">คงเหลือ</th>
+                  <th className="px-6 py-4 text-right">จัดการ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {products.map((product) => (
                   <tr key={product.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 flex items-center gap-4">
+                    <td data-label="สินค้า" className="px-6 py-4">
+                      <div className="flex min-w-0 items-center gap-3">
                       <div className="w-12 h-12 relative rounded-lg bg-slate-100 flex-shrink-0 overflow-hidden border border-slate-200">
                         {product.imageUrl ? (
                           <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">No Img</div>
+                          <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">ไม่มีรูปภาพ</div>
                         )}
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="font-semibold text-slate-800 block line-clamp-1">{product.name}</span>
                         {product.discountBadge && (
                           <span className="text-[10px] bg-red-100 text-red-600 font-semibold px-1.5 py-0.5 rounded">
@@ -306,40 +311,41 @@ export default function ProductsClient({
                           </span>
                         )}
                       </div>
+                      </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="หมวดหมู่" className="px-6 py-4">
                       <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-medium">
                         {product.category?.name || '-'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="ราคา" className="px-6 py-4">
                       <div className="font-bold text-slate-800">฿{product.price.toLocaleString()}</div>
                       {product.originalPrice && (
                         <div className="text-xs text-slate-400 line-through">฿{product.originalPrice.toLocaleString()}</div>
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="สินค้าคงเหลือ" className="px-6 py-4">
                       <span
                         className={`px-2.5 py-1 rounded-full text-xs font-medium ${
                           product.stock > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
                         }`}
                       >
-                        {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+                        {product.stock > 0 ? `คงเหลือ ${product.stock} ชิ้น` : 'สินค้าหมด'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td data-label="จัดการ" className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => openEditModal(product)}
                           className="p-2 text-slate-500 hover:text-brand-blue-600 hover:bg-slate-100 rounded-lg transition-colors"
-                          title="Edit"
+                          title="แก้ไข"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(product.id)}
                           className="p-2 rounded-lg transition-colors text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                          title="Delete product"
+                          title="ลบสินค้า"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -355,15 +361,15 @@ export default function ProductsClient({
 
       {/* Add / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[200] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 md:p-6 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-4xl w-full p-6 md:p-8 shadow-2xl border border-slate-100 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-4 mb-6 sticky top-0 bg-white z-10">
-              <div>
+        <div className="admin-mobile-modal fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm md:p-6">
+          <div role="dialog" aria-modal="true" className="my-2 flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-sky-100 bg-white p-0 shadow-2xl sm:my-8">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 py-4 sm:px-6 md:px-8">
+              <div className="min-w-0 pr-3">
                 <h3 className="text-xl font-extrabold text-slate-800">
-                  {editingProduct ? '✏️ Edit Product' : '✨ Add New Product'}
+                  {editingProduct ? 'แก้ไขสินค้า' : 'เพิ่มสินค้าใหม่'}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  {editingProduct ? 'Update product details, inventory, and variations.' : 'Create a new item in your store catalog.'}
+                  {editingProduct ? 'ปรับปรุงรายละเอียด สินค้าคงคลัง และตัวเลือกสินค้า' : 'เพิ่มรายการสินค้าใหม่เข้าสู่ร้านค้า'}
                 </p>
               </div>
               <button
@@ -375,31 +381,32 @@ export default function ProductsClient({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
                 
                 {/* LEFT COLUMN: General Info & Pricing */}
                 <div className="space-y-4">
                   <div className="border-b border-slate-100 pb-2 mb-3">
                     <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                      ℹ️ General Information
+                      ข้อมูลทั่วไป
                     </h4>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Product Name</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">ชื่อสินค้า</label>
                     <input
                       type="text"
                       required
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="e.g. Vintage Heavyweight Tee"
+                      placeholder="เช่น เสื้อยืดวินเทจเนื้อหนา"
                       className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Category</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">หมวดหมู่</label>
                     <select
                       value={formData.categoryId}
                       onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
@@ -415,7 +422,7 @@ export default function ProductsClient({
 
                   <div className="grid grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Price (฿)</label>
+                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">ราคา (บาท)</label>
                       <input
                         type="number"
                         required
@@ -428,14 +435,14 @@ export default function ProductsClient({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Original Price (฿)</label>
+                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">ราคาเดิม (บาท)</label>
                       <input
                         type="number"
                         step="0.01"
                         min="0"
                         value={formData.originalPrice}
                         onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value })}
-                        placeholder="Optional"
+                        placeholder="ไม่บังคับระบุ"
                         className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
                       />
                     </div>
@@ -443,17 +450,17 @@ export default function ProductsClient({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">🏷️ Condition Badge (ป้ายสภาพสินค้า)</label>
+                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">🏷️ ป้ายบอกสภาพสินค้า</label>
                       <input
                         type="text"
                         value={formData.conditionBadge}
                         onChange={(e) => setFormData({ ...formData, conditionBadge: e.target.value })}
-                        placeholder="✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)"
+                        placeholder="✨ วินเทจ / สินค้ามือสองชิ้นเดียว"
                         className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">🔥 Sold Count (ยอดขายจริงในฐานข้อมูล)</label>
+                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">🔥 จำนวนที่ขายแล้ว</label>
                       <input
                         type="number"
                         min="0"
@@ -469,46 +476,46 @@ export default function ProductsClient({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Discount Badge</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">ป้ายส่วนลด</label>
                     <input
                       type="text"
                       value={formData.discountBadge}
                       onChange={(e) => setFormData({ ...formData, discountBadge: e.target.value })}
-                      placeholder="e.g. -20%, HOT, NEW"
+                      placeholder="เช่น ลด 20%, สินค้าใหม่"
                       className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">🧵 Material</label>
+                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">🧵 วัสดุ</label>
                       <input
                         type="text"
                         value={formData.material}
                         onChange={(e) => setFormData({ ...formData, material: e.target.value })}
-                        placeholder="100% Cotton Premium"
+                        placeholder="เช่น ผ้าฝ้าย 100%"
                         className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">📍 Ships From</label>
+                      <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">📍 จัดส่งจาก</label>
                       <input
                         type="text"
                         value={formData.shipsFrom}
                         onChange={(e) => setFormData({ ...formData, shipsFrom: e.target.value })}
-                        placeholder="Bangkok, Thailand"
+                        placeholder="เช่น กรุงเทพมหานคร"
                         className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Description</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">รายละเอียดสินค้า</label>
                     <textarea
                       rows={4}
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                      placeholder="Write a detailed description of the product..."
+                      placeholder="ระบุรายละเอียดสินค้า..."
                       className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all leading-relaxed"
                     ></textarea>
                   </div>
@@ -518,7 +525,7 @@ export default function ProductsClient({
                 <div className="space-y-4">
                   <div className="border-b border-slate-100 pb-2 mb-3">
                     <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                      📦 Variations & Inventory
+                      ตัวเลือกและสินค้าคงคลัง
                     </h4>
                   </div>
 
@@ -526,17 +533,17 @@ export default function ProductsClient({
                   <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 space-y-3">
                     <div className="flex justify-between items-center">
                       <label className="block text-xs font-bold text-slate-800 uppercase">
-                        Stock Quantity by Size (สต็อกแยกตามไซส์)
+                        จำนวนคงเหลือแยกตามขนาด
                       </label>
                       <span className="text-xs font-extrabold text-brand-blue-700 bg-brand-blue-100 px-3 py-1 rounded-full border border-brand-blue-200/60 shadow-2xs">
-                        Total: {Object.values(formData.sizeStocks).reduce((sum: number, v) => sum + (Number(v) || 0), 0)} pcs
+                        รวม {Object.values(formData.sizeStocks).reduce((sum: number, v) => sum + (Number(v) || 0), 0)} ชิ้น
                       </span>
                     </div>
                     
                     <div className="grid grid-cols-4 sm:grid-cols-4 gap-2.5 pt-1">
                       {['S', 'M', 'L', 'XL', '2XL', '3XL', 'Free Size'].map((sizeKey) => (
                         <div key={sizeKey} className="bg-white p-2.5 rounded-xl border border-slate-200 text-center shadow-2xs hover:border-brand-blue-400 transition-colors">
-                          <span className="block text-xs font-extrabold text-slate-700 mb-1">{sizeKey === 'Free Size' ? 'Free' : sizeKey}</span>
+                          <span className="block text-xs font-extrabold text-slate-700 mb-1">{sizeKey === 'Free Size' ? 'ไม่ระบุขนาด' : sizeKey}</span>
                           <input
                             type="number"
                             min="0"
@@ -560,10 +567,10 @@ export default function ProductsClient({
                   {/* Available Colors Section */}
                   <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 space-y-3">
                     <label className="block text-xs font-bold text-slate-800 uppercase">
-                      🎨 Available Colors (กำหนดสีสินค้า)
+                      สีของสินค้า
                     </label>
                     <div className="flex flex-wrap gap-1.5">
-                      {['Black', 'White', 'Navy', 'Grey', 'Red', 'Beige', 'Brown', 'Blue', 'Green', 'Pink'].map((colorName) => {
+                      {COLOR_OPTIONS.map(([colorName, colorLabel]) => {
                         const currentColors = formData.colors.split(',').map((c) => c.trim()).filter(Boolean);
                         const isSelected = currentColors.includes(colorName);
                         return (
@@ -585,7 +592,7 @@ export default function ProductsClient({
                                 : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100/50'
                             }`}
                           >
-                            {isSelected ? '✓ ' : '+ '}{colorName}
+                            {isSelected ? '✓ ' : '+ '}{colorLabel}
                           </button>
                         );
                       })}
@@ -595,7 +602,7 @@ export default function ProductsClient({
                         type="text"
                         value={formData.colors}
                         onChange={(e) => setFormData({ ...formData, colors: e.target.value })}
-                        placeholder="e.g. Black, White, Navy (หรือพิมพ์สีเองได้ที่นี่)"
+                        placeholder="เช่น ดำ, ขาว, น้ำเงิน"
                         className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
                       />
                     </div>
@@ -605,11 +612,11 @@ export default function ProductsClient({
                   <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 space-y-3">
                     <div className="flex justify-between items-center">
                       <label className="block text-xs font-bold text-slate-800 uppercase">
-                        🖼️ Product Images ({formData.images.length})
+                        รูปภาพสินค้า ({formData.images.length})
                       </label>
                       <label className="bg-brand-blue-600 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold hover:bg-brand-blue-700 cursor-pointer flex items-center gap-1.5 shadow-sm transition-all">
                         {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                        Add Photos (เลือกได้หลายรูป)
+                        เพิ่มรูปภาพหลายรูป
                         <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="hidden" />
                       </label>
                     </div>
@@ -618,7 +625,7 @@ export default function ProductsClient({
                     <div className="flex items-center gap-2">
                       <input
                         type="text"
-                        placeholder="Or paste an image URL and press Enter..."
+                        placeholder="หรือวางลิงก์รูปภาพ แล้วกด Enter..."
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
@@ -641,10 +648,10 @@ export default function ProductsClient({
                       <div className="grid grid-cols-4 gap-3 pt-2">
                         {formData.images.map((imgUrl, idx) => (
                           <div key={idx} className="aspect-square relative rounded-xl overflow-hidden border-2 border-white shadow-md bg-white group">
-                            <Image src={imgUrl} alt={`Product ${idx}`} fill className="object-cover" />
+                            <Image src={imgUrl} alt={`รูปภาพสินค้า ${idx + 1}`} fill className="object-cover" />
                             {idx === 0 && (
                               <span className="absolute bottom-1 left-1 bg-brand-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow">
-                                Cover
+                                ภาพหลัก
                               </span>
                             )}
                             <button
@@ -660,30 +667,31 @@ export default function ProductsClient({
                     ) : (
                       <div className="mt-2 w-full h-24 rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 text-xs font-medium bg-white/50 gap-1">
                         <ImageIcon className="w-6 h-6 text-slate-300" />
-                        <span>No images added yet. Click "Add Photos" above.</span>
+                        <span>ยังไม่ได้เพิ่มรูปภาพ กรุณาเลือก “เพิ่มรูปภาพ” ด้านบน</span>
                       </div>
                     )}
                   </div>
                 </div>
 
+                </div>
               </div>
 
               {/* Footer Actions */}
-              <div className="flex justify-end items-center gap-3 pt-5 border-t border-slate-100 sticky bottom-0 bg-white z-10 py-2">
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:px-6 md:px-8">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 rounded-xl transition-all"
                 >
-                  Cancel
+                  ยกเลิก
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="bg-brand-blue-600 text-white px-6 py-2.5 text-sm font-bold rounded-xl hover:bg-brand-blue-700 shadow-lg shadow-brand-blue-500/25 transition-all flex items-center gap-2 disabled:opacity-50"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-brand-blue-600 px-6 py-2.5 text-center text-sm font-bold text-white shadow-lg shadow-brand-blue-500/25 transition-all hover:bg-brand-blue-700 disabled:opacity-50"
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {editingProduct ? 'Save Changes' : 'Create Product'}
+                  {editingProduct ? 'บันทึกการแก้ไข' : 'สร้างสินค้า'}
                 </button>
               </div>
             </form>

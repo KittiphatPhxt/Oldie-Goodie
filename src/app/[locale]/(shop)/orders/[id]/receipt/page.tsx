@@ -3,24 +3,30 @@ import { auth } from '@/auth';
 import prisma from '@/lib/prisma';
 import PrintButton from '@/components/PrintButton';
 
-export default async function ReceiptPage({ params }: { params: { id: string, locale: string } }) {
+export default async function ReceiptPage({ params }: { params: Promise<{ id: string; locale: string }> }) {
+  const { id, locale } = await params;
   const session = await auth();
+  const storeEmail = process.env.NEXT_PUBLIC_STORE_EMAIL;
+  const storePhone = process.env.NEXT_PUBLIC_STORE_PHONE;
   
   if (!session?.user?.id) {
-    redirect(`/${params.locale}/sign-in`);
+    redirect(`/${locale}/sign-in`);
   }
 
   const order = await prisma.order.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       orderItems: {
         include: {
-          product: true
+          product: {
+            select: { name: true },
+          }
         }
       },
-      payment: true,
       address: true,
-      user: true,
+      user: {
+        select: { name: true, email: true, phone: true },
+      },
     }
   });
 
@@ -29,7 +35,7 @@ export default async function ReceiptPage({ params }: { params: { id: string, lo
   }
 
   // Ensure this order belongs to the current user (or user is ADMIN)
-  if (order.userId !== session.user.id && (session.user as any).role !== 'ADMIN') {
+  if (order.userId !== session.user.id && session.user.role !== 'ADMIN') {
     notFound();
   }
 
@@ -42,25 +48,27 @@ export default async function ReceiptPage({ params }: { params: { id: string, lo
         
         {/* Print Button (Hidden when printing) */}
         <div className="flex justify-end mb-8 print:hidden">
-          <PrintButton />
+          <PrintButton orderId={order.id} />
         </div>
 
+        <div id="receipt-document">
         {/* Receipt Header */}
         <div className="flex justify-between items-start border-b border-slate-200 pb-8 mb-8">
           <div>
             <h1 className="text-4xl font-black text-brand-blue-600 tracking-tight">OLDIE GOODIE</h1>
-            <p className="text-slate-500 mt-1 text-sm font-medium">Vintage Clothing & Accessories</p>
-            <div className="mt-4 text-sm text-slate-600">
-              <p>Email: contact@oldiegoodie.com</p>
-              <p>Phone: +66 2 123 4567</p>
-            </div>
+            <p className="text-slate-500 mt-1 text-sm font-medium">เสื้อผ้าวินเทจและเครื่องประดับ</p>
+            {(storeEmail || storePhone) && (
+              <div className="mt-4 text-sm text-slate-600">
+                {storeEmail && <p>อีเมล: {storeEmail}</p>}
+                {storePhone && <p>โทรศัพท์: {storePhone}</p>}
+              </div>
+            )}
           </div>
           <div className="text-right">
-            <h2 className="text-3xl font-extrabold text-slate-200 uppercase tracking-widest">Receipt</h2>
+            <h2 className="text-3xl font-extrabold text-slate-200 uppercase tracking-widest">ใบเสร็จรับเงิน</h2>
             <div className="mt-4 space-y-1">
-              <p className="text-sm font-bold text-slate-800">Order ID: <span className="font-mono text-slate-500">{order.id.slice(0, 8).toUpperCase()}</span></p>
-              <p className="text-sm font-bold text-slate-800">Date: <span className="font-medium text-slate-500">{new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span></p>
-              <p className="text-sm font-bold text-slate-800">Status: <span className="font-medium text-emerald-600">{order.status === 'DELIVERED' ? 'Completed' : order.status}</span></p>
+              <p className="text-sm font-bold text-slate-800">เลขที่คำสั่งซื้อ: <span className="font-mono text-slate-500">{order.id.slice(0, 8).toUpperCase()}</span></p>
+              <p className="text-sm font-bold text-slate-800">วันที่: <span className="font-medium text-slate-500">{new Date(order.createdAt).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</span></p>
             </div>
           </div>
         </div>
@@ -68,24 +76,24 @@ export default async function ReceiptPage({ params }: { params: { id: string, lo
         {/* Customer Details */}
         <div className="flex flex-col sm:flex-row justify-between gap-8 mb-10">
           <div className="flex-1">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Billed To</h3>
-            <p className="font-bold text-slate-800">{order.user.name || 'Customer'}</p>
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">ข้อมูลผู้สั่งซื้อ</h3>
+            <p className="font-bold text-slate-800">{order.user.name || 'ลูกค้า'}</p>
             <p className="text-sm text-slate-600 mt-1">{order.user.email}</p>
             {order.user.phone && <p className="text-sm text-slate-600">{order.user.phone}</p>}
           </div>
           
           <div className="flex-1">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Shipped To</h3>
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">ที่อยู่จัดส่ง</h3>
             {order.address ? (
               <div className="text-sm text-slate-600 leading-relaxed">
                 <p className="font-bold text-slate-800">{order.address.recipientName}</p>
                 <p>{order.address.fullAddress}</p>
                 <p>{order.address.subDistrict}, {order.address.district}</p>
                 <p>{order.address.province} {order.address.postalCode}</p>
-                <p className="mt-1">Tel: {order.address.phone}</p>
+                <p className="mt-1">โทรศัพท์: {order.address.phone}</p>
               </div>
             ) : (
-              <p className="text-sm text-slate-500 italic">No shipping address provided.</p>
+              <p className="text-sm text-slate-500 italic">ไม่พบข้อมูลที่อยู่จัดส่ง</p>
             )}
           </div>
         </div>
@@ -95,10 +103,10 @@ export default async function ReceiptPage({ params }: { params: { id: string, lo
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b-2 border-slate-200">
-                <th className="py-3 font-bold text-slate-700 text-sm w-3/5">Item Description</th>
-                <th className="py-3 font-bold text-slate-700 text-sm text-center">Qty</th>
-                <th className="py-3 font-bold text-slate-700 text-sm text-right">Price</th>
-                <th className="py-3 font-bold text-slate-700 text-sm text-right">Total</th>
+                <th className="py-3 font-bold text-slate-700 text-sm w-3/5">รายการสินค้า</th>
+                <th className="py-3 font-bold text-slate-700 text-sm text-center">จำนวน</th>
+                <th className="py-3 font-bold text-slate-700 text-sm text-right">ราคา</th>
+                <th className="py-3 font-bold text-slate-700 text-sm text-right">ยอดรวม</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -108,9 +116,9 @@ export default async function ReceiptPage({ params }: { params: { id: string, lo
                     <p className="font-bold text-slate-800">{item.product.name}</p>
                     {(item.size || item.color) && (
                       <p className="text-xs text-slate-500 mt-1">
-                        {item.size && `Size: ${item.size}`}
+                        {item.size && `ขนาด: ${item.size}`}
                         {item.size && item.color && ' | '}
-                        {item.color && `Color: ${item.color}`}
+                        {item.color && `สี: ${item.color}`}
                       </p>
                     )}
                   </td>
@@ -127,24 +135,24 @@ export default async function ReceiptPage({ params }: { params: { id: string, lo
         <div className="flex justify-end border-t-2 border-slate-200 pt-6">
           <div className="w-full sm:w-1/2 space-y-3">
             <div className="flex justify-between text-sm">
-              <span className="text-slate-600">Subtotal</span>
+              <span className="text-slate-600">ยอดรวมสินค้า</span>
               <span className="font-medium text-slate-800">฿{subtotal.toLocaleString()}</span>
             </div>
             
             <div className="flex justify-between text-sm">
-              <span className="text-slate-600">Shipping Fee</span>
+              <span className="text-slate-600">ค่าจัดส่ง</span>
               <span className="font-medium text-slate-800">฿{order.shippingFee.toLocaleString()}</span>
             </div>
 
             {order.discountAmount > 0 && (
               <div className="flex justify-between text-sm text-emerald-600">
-                <span>Discount {order.couponCode ? `(${order.couponCode})` : ''}</span>
+                <span>ส่วนลด {order.couponCode ? `(${order.couponCode})` : ''}</span>
                 <span className="font-medium">-฿{order.discountAmount.toLocaleString()}</span>
               </div>
             )}
             
             <div className="flex justify-between items-center border-t border-slate-200 pt-3 mt-3">
-              <span className="text-base font-bold text-slate-800">Total Amount</span>
+              <span className="text-base font-bold text-slate-800">ยอดรวมสุทธิ</span>
               <span className="text-2xl font-black text-brand-blue-600">฿{order.totalAmount.toLocaleString()}</span>
             </div>
           </div>
@@ -152,8 +160,10 @@ export default async function ReceiptPage({ params }: { params: { id: string, lo
 
         {/* Footer */}
         <div className="mt-16 pt-8 border-t border-slate-100 text-center text-xs text-slate-400">
-          <p>This receipt is computer generated and requires no signature.</p>
-          <p className="mt-1">Thank you for shopping with Oldie Goodie!</p>
+          <p>เอกสารฉบับนี้จัดทำโดยระบบและไม่ต้องลงลายมือชื่อ</p>
+          <p className="mt-1">ขอขอบคุณที่ใช้บริการ Oldie Goodie</p>
+        </div>
+
         </div>
 
       </div>

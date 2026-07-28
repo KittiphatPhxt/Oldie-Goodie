@@ -21,10 +21,32 @@ export default async function AdminOrdersPage() {
           },
         },
       },
-      payment: true,
+      payment: {
+        select: {
+          id: true,
+          provider: true,
+          status: true,
+          slipUrl: true,
+          transactionId: true,
+          aiVerificationStatus: true,
+          aiVerificationMessage: true,
+          aiVerificationData: true,
+          aiVerifiedAt: true,
+        },
+      },
     },
     orderBy: { createdAt: 'desc' },
   });
 
-  return <OrdersClient initialOrders={orders as any} />;
+  const safeOrders = orders.map((order) => ({
+    ...order,
+    payment: order.payment
+      ? {
+          ...order.payment,
+          slipUrl: order.payment.slipUrl ? 'available' : null,
+        }
+      : null,
+  }));
+
+  return <OrdersClient initialOrders={safeOrders} />;
 }

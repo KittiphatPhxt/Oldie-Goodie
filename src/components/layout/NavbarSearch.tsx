@@ -32,7 +32,7 @@ export default function NavbarSearch() {
         <button 
           type="submit"
           className="bg-brand-blue-600 text-white px-7 py-2 rounded-lg hover:bg-brand-blue-700 transition-colors shadow-sm flex items-center justify-center cursor-pointer shrink-0"
-          aria-label="Search"
+          aria-label="ค้นหา"
         >
           <Search className="w-5 h-5" />
         </button>

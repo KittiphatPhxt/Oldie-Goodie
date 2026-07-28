@@ -23,16 +23,24 @@ export default async function Home() {
     }
   });
 
+  const banners = await prisma.homeBanner.findMany({
+    where: { isActive: true },
+    orderBy: { updatedAt: 'desc' },
+  });
 
 
   return (
     <div className="flex flex-col w-full bg-slate-50 min-h-screen pb-20">
       
       {/* Banner Section */}
-      <div className="container mx-auto px-4 md:px-6 pt-4 md:pt-6">
-        <div className="w-full h-40 sm:h-56 md:h-72 lg:h-[400px]">
-          <BannerSlideshow />
+      {banners.length > 0 && (
+        <div className="container mx-auto px-4 md:px-6 pt-4 md:pt-6">
+          <div className="w-full h-40 sm:h-56 md:h-72 lg:h-[400px]">
+            <BannerSlideshow banners={banners} />
+          </div>
         </div>
+      )}
+      <div className="container mx-auto px-4 md:px-6">
         <div className="block md:hidden">
           <HomeSearchBar />
         </div>
@@ -50,7 +58,7 @@ export default async function Home() {
                   {category.name}
                 </h2>
                 <Link href={`/search?category=${category.slug}`} className="text-brand-blue-600 hover:text-brand-blue-800 text-sm font-semibold flex items-center gap-1 group">
-                  See All 
+                  ดูสินค้าทั้งหมด
                   <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>

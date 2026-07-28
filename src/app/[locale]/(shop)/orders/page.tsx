@@ -13,5 +13,5 @@ export default async function OrdersPage() {
   const res = await getUserOrders();
   const orders = res.success && res.orders ? res.orders : [];
 
-  return <OrdersClient initialOrders={orders as any} />;
+  return <OrdersClient initialOrders={orders} />;
 }

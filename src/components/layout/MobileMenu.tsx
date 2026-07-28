@@ -5,10 +5,9 @@ import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { 
   Menu, X, User, ShoppingBag, MapPin, Package, LogOut, 
-  Home, HelpCircle, Store, ShieldCheck, ChevronRight, Copy 
+  Home, HelpCircle, ShieldCheck, ChevronRight, Copy
 } from 'lucide-react';
 import { toast } from 'sonner';
-import LanguageSwitcher from './LanguageSwitcher';
 
 export default function MobileMenu({ user }: { user?: { id?: string; name?: string | null; email?: string | null; image?: string | null; role?: string; username?: string | null } | null }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -30,14 +29,14 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
     };
   }, [isOpen]);
 
-  const displayName = user?.username || (user?.email ? user.email.split('@')[0] : user?.name) || 'Member';
+  const displayName = user?.username || (user?.email ? user.email.split('@')[0] : user?.name) || 'สมาชิก';
 
   return (
     <>
       {/* Hamburger Trigger Button */}
       <button 
         onClick={() => setIsOpen(true)}
-        aria-label="Open menu"
+        aria-label="เปิดเมนู"
         className="md:hidden p-2 text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
       >
         <Menu className="w-6 h-6" />
@@ -62,7 +61,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
           <div className="bg-gradient-to-tr from-brand-blue-600 via-brand-blue-500 to-cyan-500 text-white p-6 rounded-br-3xl shadow-md relative">
             <button 
               onClick={() => setIsOpen(false)}
-              aria-label="Close menu"
+              aria-label="ปิดเมนู"
               className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 text-white rounded-full transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -73,7 +72,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                 {user.image ? (
                   <img 
                     src={user.image} 
-                    alt="Profile" 
+                    alt="รูปโปรไฟล์"
                     className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-md shrink-0 bg-white"
                   />
                 ) : (
@@ -91,38 +90,38 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                         onClick={(e) => {
                           e.stopPropagation();
                           navigator.clipboard.writeText(user.id!);
-                          toast.success('คัดลอก Customer UID เรียบร้อยแล้ว!');
+                          toast.success('คัดลอกรหัสผู้ใช้เรียบร้อยแล้ว');
                         }}
                         className="text-white hover:text-cyan-200 p-0.5 rounded cursor-pointer shrink-0 active:scale-95"
-                        title="Copy UID"
+                        title="คัดลอกรหัสผู้ใช้"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   )}
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full border border-white/30 backdrop-blur-xs">
-                    <ShieldCheck className="w-3 h-3 text-cyan-200" /> Verified Member
+                    <ShieldCheck className="w-3 h-3 text-cyan-200" /> สมาชิกที่ยืนยันตัวตนแล้ว
                   </span>
                 </div>
               </div>
             ) : (
               <div className="py-4 space-y-3">
-                <div className="font-extrabold text-xl">Welcome to OldieGoodie!</div>
-                <p className="text-xs text-brand-blue-100">Discover premium vintage clothing and timeless second-hand fashion.</p>
+                <div className="font-extrabold text-xl">ยินดีต้อนรับสู่ Oldie Goodie</div>
+                <p className="text-xs text-brand-blue-100">เลือกชมเสื้อผ้าวินเทจและเสื้อผ้ามือสองคุณภาพดีได้ที่นี่</p>
                 <div className="flex gap-3 pt-2">
                   <Link 
                     href="/sign-in" 
                     onClick={() => setIsOpen(false)}
                     className="flex-1 text-center bg-white text-brand-blue-600 font-bold py-2.5 rounded-xl text-sm shadow-sm hover:bg-brand-blue-50 transition-colors"
                   >
-                    Login
+                    เข้าสู่ระบบ
                   </Link>
                   <Link 
                     href="/sign-up" 
                     onClick={() => setIsOpen(false)}
                     className="flex-1 text-center bg-brand-blue-700/60 border border-white/40 text-white font-bold py-2.5 rounded-xl text-sm hover:bg-brand-blue-700 transition-colors"
                   >
-                    Sign Up
+                    สมัครสมาชิก
                   </Link>
                 </div>
               </div>
@@ -136,7 +135,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
             {user && (
               <div className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 space-y-1">
                 <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3 py-1.5">
-                  My Account
+                  บัญชีของฉัน
                 </div>
                 
                 <Link 
@@ -148,7 +147,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                     <div className="w-8 h-8 rounded-lg bg-blue-50 text-brand-blue-600 flex items-center justify-center">
                       <User className="w-4 h-4" />
                     </div>
-                    <span className="text-sm">My Profile</span>
+                    <span className="text-sm">ข้อมูลส่วนตัว</span>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400" />
                 </Link>
@@ -162,7 +161,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                     <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
                       <ShoppingBag className="w-4 h-4" />
                     </div>
-                    <span className="text-sm">My Purchases</span>
+                    <span className="text-sm">รายการสั่งซื้อของฉัน</span>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400" />
                 </Link>
@@ -176,7 +175,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                     <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                       <MapPin className="w-4 h-4" />
                     </div>
-                    <span className="text-sm">My Addresses</span>
+                    <span className="text-sm">ที่อยู่จัดส่ง</span>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400" />
                 </Link>
@@ -191,7 +190,8 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                       <div className="w-8 h-8 rounded-lg bg-brand-blue-500 text-white flex items-center justify-center">
                         <Package className="w-4 h-4" />
                       </div>
-                      <span className="text-sm">Admin Portal</span>
+                      <span className="text-sm">ระบบผู้ดูแล
+                      </span>
                     </div>
                     <ChevronRight className="w-4 h-4 text-brand-blue-500" />
                   </Link>
@@ -202,7 +202,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
             {/* General Links */}
             <div className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 space-y-1">
               <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3 py-1.5">
-                Explore & Services
+                เมนูและบริการ
               </div>
 
               <Link 
@@ -210,15 +210,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                 onClick={() => setIsOpen(false)}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 text-sm font-medium transition-colors"
               >
-                <Home className="w-4 h-4 text-slate-500" /> Home
-              </Link>
-
-              <Link 
-                href="/seller" 
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 text-sm font-medium transition-colors"
-              >
-                <Store className="w-4 h-4 text-slate-500" /> Seller Centre
+                <Home className="w-4 h-4 text-slate-500" /> หน้าหลัก
               </Link>
 
               <Link 
@@ -226,14 +218,8 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                 onClick={() => setIsOpen(false)}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 text-sm font-medium transition-colors"
               >
-                <HelpCircle className="w-4 h-4 text-slate-500" /> Help & Support
+                <HelpCircle className="w-4 h-4 text-slate-500" /> ศูนย์ช่วยเหลือ
               </Link>
-            </div>
-
-            {/* Language Selection */}
-            <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/80 flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-700">Language / ภาษา</span>
-              <LanguageSwitcher />
             </div>
 
           </div>
@@ -249,7 +235,7 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
               }}
               className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-red-50 hover:bg-red-100/80 text-red-600 font-bold rounded-xl text-sm transition-colors shadow-2xs cursor-pointer"
             >
-              <LogOut className="w-4 h-4" /> Logout from Account
+              <LogOut className="w-4 h-4" /> ออกจากระบบ
             </button>
           </div>
         )}

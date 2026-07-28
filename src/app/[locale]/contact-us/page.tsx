@@ -1,164 +1,111 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import { MapPin, Mail, Phone, Clock, Send } from 'lucide-react';
+import { FormEvent, useState } from 'react';
+import { Mail, MapPin, Phone, Send } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState } from 'react';
+
+const STORE_EMAIL = process.env.NEXT_PUBLIC_STORE_EMAIL;
+const STORE_PHONE = process.env.NEXT_PUBLIC_STORE_PHONE;
+const STORE_ADDRESS = process.env.NEXT_PUBLIC_STORE_ADDRESS;
 
 export default function ContactUsPage() {
-  const t = useTranslations('Footer');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setIsSubmitting(true);
-    setTimeout(() => {
+    const form = event.currentTarget;
+    const data = new FormData(form);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.get('name'),
+          email: data.get('email'),
+          subject: data.get('subject'),
+          message: data.get('message'),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      toast.success('ส่งข้อความเรียบร้อยแล้ว ทีมงานจะติดต่อกลับโดยเร็วที่สุด');
+      form.reset();
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'ไม่สามารถส่งข้อความได้');
+    } finally {
       setIsSubmitting(false);
-      toast.success('ข้อความของคุณถูกส่งเรียบร้อยแล้ว ทีมงานจะติดต่อกลับโดยเร็วที่สุด');
-      (e.target as HTMLFormElement).reset();
-    }, 1500);
-  };
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header Banner */}
-      <div className="bg-brand-blue-900 text-white py-16 md:py-24 px-4 text-center">
-        <h1 className="text-3xl md:text-5xl font-extrabold mb-4">{t('contact_us')}</h1>
-        <p className="text-brand-blue-200 max-w-2xl mx-auto text-sm md:text-base">
-          หากท่านมีข้อสงสัย ต้องการความช่วยเหลือ หรือแนะนำติชม สามารถติดต่อทีมงาน Oldie Goodie ได้ผ่านช่องทางด้านล่างนี้
-        </p>
-      </div>
+    <main className="min-h-screen bg-slate-50 px-4 py-10 sm:py-14">
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-8 text-center">
+          <h1 className="text-3xl font-extrabold text-slate-900 sm:text-4xl">ติดต่อเรา</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600">
+            หากท่านมีข้อสงสัยเกี่ยวกับสินค้า คำสั่งซื้อ หรือการจัดส่ง กรุณาส่งรายละเอียดผ่านแบบฟอร์ม
+          </p>
+        </header>
 
-      <div className="container mx-auto px-4 md:px-6 max-w-6xl -mt-10 pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-          
-          {/* Contact Information Cards */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-200/80">
-              <h2 className="text-xl font-bold text-slate-900 mb-6">{t('contact')}</h2>
-              
-              <div className="space-y-6">
-                <div className="flex gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-brand-blue-50 text-brand-blue-600 flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">ที่อยู่สำนักงานใหญ่</h3>
-                    <p className="text-slate-600 text-sm mt-1 leading-relaxed">
-                      123 ถนนสุขุมวิท แขวงคลองเตยเหนือ เขตวัฒนา กรุงเทพมหานคร 10110
-                    </p>
-                  </div>
+        <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
+          <section className="rounded-3xl border border-sky-100 bg-sky-50 p-6 sm:p-8">
+            <h2 className="text-xl font-bold text-slate-900">ข้อมูลติดต่อร้านค้า</h2>
+            <div className="mt-6 space-y-5 text-sm text-slate-700">
+              {STORE_EMAIL && (
+                <a className="flex items-start gap-3 hover:text-sky-700" href={`mailto:${STORE_EMAIL}`}>
+                  <Mail className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
+                  <span>{STORE_EMAIL}</span>
+                </a>
+              )}
+              {STORE_PHONE && (
+                <a className="flex items-start gap-3 hover:text-sky-700" href={`tel:${STORE_PHONE}`}>
+                  <Phone className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
+                  <span>{STORE_PHONE}</span>
+                </a>
+              )}
+              {STORE_ADDRESS && (
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
+                  <span>{STORE_ADDRESS}</span>
                 </div>
-
-                <div className="flex gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-brand-blue-50 text-brand-blue-600 flex items-center justify-center shrink-0">
-                    <Mail className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">อีเมล</h3>
-                    <p className="text-brand-blue-600 font-medium text-sm mt-1 hover:underline cursor-pointer">
-                      support@oldiegoodie.com
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-brand-blue-50 text-brand-blue-600 flex items-center justify-center shrink-0">
-                    <Phone className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">โทรศัพท์</h3>
-                    <p className="text-slate-600 font-medium text-sm mt-1">
-                      02-XXX-XXXX
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-brand-blue-50 text-brand-blue-600 flex items-center justify-center shrink-0">
-                    <Clock className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">เวลาทำการ</h3>
-                    <p className="text-slate-600 text-sm mt-1 leading-relaxed">
-                      วันจันทร์ - ศุกร์: 09:00 - 18:00 น.<br/>
-                      วันเสาร์ - อาทิตย์ และวันหยุดนักขัตฤกษ์: ปิดทำการ
-                    </p>
-                  </div>
-                </div>
-              </div>
+              )}
+              {!STORE_EMAIL && !STORE_PHONE && !STORE_ADDRESS && (
+                <p className="leading-7">
+                  ข้อมูลช่องทางติดต่ออยู่ระหว่างการปรับปรุง กรุณาใช้แบบฟอร์มด้านล่าง
+                </p>
+              )}
             </div>
-          </div>
+          </section>
 
-          {/* Contact Form */}
-          <div className="lg:col-span-3 bg-white rounded-3xl p-8 md:p-10 shadow-sm border border-slate-200/80">
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">ส่งข้อความถึงเรา</h2>
-            <p className="text-slate-500 text-sm mb-8">กรอกรายละเอียดด้านล่างเพื่อให้ทีมงานติดต่อกลับ</p>
-            
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">ชื่อ - นามสกุล *</label>
-                  <input 
-                    type="text" 
-                    required
-                    placeholder="นาย วินเทจ สุดคลาสสิก"
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue-500 focus:bg-white transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">อีเมล *</label>
-                  <input 
-                    type="email" 
-                    required
-                    placeholder="your@email.com"
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue-500 focus:bg-white transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">หัวข้อที่ต้องการติดต่อ *</label>
-                <select 
-                  required
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue-500 focus:bg-white transition-colors"
-                >
-                  <option value="">-- กรุณาเลือกหัวข้อ --</option>
-                  <option value="order">สอบถามข้อมูลสินค้า / คำสั่งซื้อ</option>
-                  <option value="shipping">การจัดส่ง / ติดตามพัสดุ</option>
-                  <option value="return">แจ้งเปลี่ยน / คืนสินค้า</option>
-                  <option value="other">เรื่องอื่นๆ (ข้อเสนอแนะ/ติชม)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">ข้อความ *</label>
-                <textarea 
-                  required
-                  rows={5}
-                  placeholder="รายละเอียดที่ต้องการสอบถาม..."
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue-500 focus:bg-white transition-colors resize-none"
-                ></textarea>
-              </div>
-
-              <button 
-                type="submit" 
-                disabled={isSubmitting}
-                className="w-full sm:w-auto bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-bold px-8 py-3.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? (
-                  <>กำลังส่งข้อมูล...</>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" /> ส่งข้อความ
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-
+          <form onSubmit={handleSubmit} className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <h2 className="text-xl font-bold text-slate-900">ส่งข้อความถึงทีมงาน</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">
+                ชื่อและนามสกุล
+                <input name="name" required minLength={2} maxLength={100} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                อีเมล
+                <input name="email" type="email" required maxLength={254} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal" />
+              </label>
+            </div>
+            <label className="block text-sm font-semibold text-slate-700">
+              หัวข้อ
+              <input name="subject" required minLength={2} maxLength={120} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal" />
+            </label>
+            <label className="block text-sm font-semibold text-slate-700">
+              รายละเอียด
+              <textarea name="message" required minLength={10} maxLength={3000} rows={6} className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 font-normal" />
+            </label>
+            <button disabled={isSubmitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 py-3 font-bold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60">
+              <Send className="h-4 w-4" />
+              {isSubmitting ? 'กำลังส่งข้อความ...' : 'ส่งข้อความ'}
+            </button>
+          </form>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,6 +1,7 @@
 import ProductCard from '@/components/product/ProductCard';
 import prisma from '@/lib/prisma';
 import SearchFilterBar from '@/components/shop/SearchFilterBar';
+import type { Prisma } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,7 @@ export default async function SearchPage({
   }));
 
   // 3. Build Prisma where clause (hide out-of-stock items from storefront)
-  const where: any = {
+  const where: Prisma.ProductWhereInput = {
     stock: { gt: 0 },
   };
 
@@ -56,7 +57,7 @@ export default async function SearchPage({
   }
 
   // 4. Build sorting logic
-  let orderBy: any = { createdAt: 'desc' };
+  let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
   if (sort === 'price_asc') {
     orderBy = { price: 'asc' };
   } else if (sort === 'price_desc') {

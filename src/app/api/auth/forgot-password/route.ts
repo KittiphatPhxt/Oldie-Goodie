@@ -2,56 +2,79 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import { sendPasswordResetEmail } from '@/lib/mail';
+import { hashPasswordResetToken } from '@/lib/password-reset-token';
+import { consumeRateLimit, getRequestIdentifier } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
+  const rateLimit = consumeRateLimit(getRequestIdentifier(req, 'forgot-password'), {
+    limit: 3,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: 'มีการขอลิงก์หลายครั้งเกินกำหนด กรุณารอสักครู่แล้วลองใหม่' },
+      { status: 429, headers: { 'Retry-After': String(rateLimit.retryAfterSeconds) } },
+    );
+  }
+
   try {
-    const { email } = await req.json();
+    const body = await req.json();
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
 
     if (!email) {
-      return NextResponse.json({ error: 'กรุณาระบุอีเมล' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'กรุณาระบุอีเมลของท่าน' },
+        { status: 400 },
+      );
     }
 
     const user = await prisma.user.findUnique({
       where: { email },
     });
 
+    // ใช้ข้อความตอบกลับเดียวกันเพื่อป้องกันการตรวจสอบว่าอีเมลใดมีบัญชีอยู่ในระบบ
     if (!user) {
-      // Return success even if user doesn't exist for security reasons (prevent email enumeration)
-      // But let's check if we want to be helpful during dev:
-      return NextResponse.json({ 
-        message: 'หากอีเมลนี้มีอยู่ในระบบ ลิงก์สำหรับรีเซ็ตรหัสผ่านจะถูกส่งไปให้ทันทีครับ' 
-      }, { status: 200 });
+      return NextResponse.json(
+        {
+          message:
+            'หากอีเมลนี้มีบัญชีอยู่ในระบบ ระบบจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้',
+        },
+        { status: 200 },
+      );
     }
 
-    // Generate secure token
     const token = crypto.randomBytes(32).toString('hex');
-    const expires = new Date(Date.now() + 3600 * 1000); // 1 hour from now
+    const expires = new Date(Date.now() + 60 * 60 * 1000);
 
-    // Delete any existing reset tokens for this email
     await prisma.passwordResetToken.deleteMany({
       where: { email },
     });
 
-    // Save new reset token
     await prisma.passwordResetToken.create({
       data: {
         email,
-        token,
+        token: hashPasswordResetToken(token),
         expires,
       },
     });
 
-    // Send email
-    const emailResult = await sendPasswordResetEmail({ email, token });
+    await sendPasswordResetEmail({ email, token });
 
-    return NextResponse.json({
-      message: 'ส่งลิงก์รีเซ็ตรหัสผ่านเรียบร้อยแล้ว กรุณาตรวจสอบอีเมลของคุณครับ',
-      provider: emailResult?.provider,
-      warning: emailResult?.warning,
-    }, { status: 200 });
-
+    return NextResponse.json(
+      {
+        message:
+          'ระบบส่งลิงก์สำหรับตั้งรหัสผ่านใหม่เรียบร้อยแล้ว กรุณาตรวจสอบอีเมลของท่าน',
+      },
+      { status: 200 },
+    );
   } catch (error) {
-    console.error('Error in forgot-password API:', error);
-    return NextResponse.json({ error: 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์ กรุณาลองใหม่อีกครั้ง' }, { status: 500 });
+    console.error('เกิดข้อผิดพลาดในการส่งลิงก์ตั้งรหัสผ่านใหม่:', error);
+    return NextResponse.json(
+      {
+        error:
+          'ระบบไม่สามารถส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง',
+      },
+      { status: 500 },
+    );
   }
 }

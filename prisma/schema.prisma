@@ -12,27 +12,30 @@ datasource db {
 }
 
 model User {
-  id              String      @id @default(cuid())
-  email           String      @unique
-  username        String?     @unique
-  password        String
-  name            String?
-  phone           String?
-  image           String?
-  role            String      @default("CUSTOMER") // ADMIN or CUSTOMER
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  
-  orders          Order[]
-  addresses       Address[]
-  cartItems       CartItem[]
-  notifications   Notification[]
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String?  @unique
+  password  String
+  name      String?
+  phone     String?
+  image     String?
+  role      String   @default("CUSTOMER") // ADMIN or CUSTOMER
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders               Order[]
+  addresses            Address[]
+  cartItems            CartItem[]
+  notifications        Notification[]
+  couponUsages         CouponUsage[]
+  issuedCoupons        Coupon[]              @relation("IssuedCoupons")
+  paymentVerifications PaymentVerification[]
 }
 
 model Address {
-  id            String   @id @default(cuid())
+  id            String  @id @default(cuid())
   userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   recipientName String
   phone         String
   fullAddress   String
@@ -40,45 +43,45 @@ model Address {
   district      String
   subDistrict   String
   postalCode    String
-  isDefault     Boolean  @default(false)
-  
-  orders        Order[]
+  isDefault     Boolean @default(false)
+
+  orders Order[]
 }
 
 model Category {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   name      String
-  slug      String    @unique
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  
-  products  Product[]
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
 }
 
 model Product {
-  id            String      @id @default(cuid())
-  name          String
-  description   String?
-  price         Float
-  originalPrice Float?
-  stock         Int         @default(0)
-  sizeStocks    String?
-  colors        String?
-  material      String?
-  shipsFrom     String?
-  imageUrl      String?
-  images        String?     // JSON string array of all image URLs: '["url1", "url2"]'
-  categoryId    String
-  category      Category    @relation(fields: [categoryId], references: [id])
-  isAd          Boolean     @default(false)
-  discountBadge String?
-  conditionBadge String?    @default("✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)")
-  soldCount     Int         @default(0)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-  
-  orderItems    OrderItem[]
-  cartItems     CartItem[]
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  price          Float
+  originalPrice  Float?
+  stock          Int      @default(0)
+  sizeStocks     String?
+  colors         String?
+  material       String?
+  shipsFrom      String?
+  imageUrl       String?
+  images         String? // JSON string array of all image URLs: '["url1", "url2"]'
+  categoryId     String
+  category       Category @relation(fields: [categoryId], references: [id])
+  isAd           Boolean  @default(false)
+  discountBadge  String?
+  conditionBadge String?  @default("สินค้ามือสองจำนวนจำกัด")
+  soldCount      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  orderItems OrderItem[]
+  cartItems  CartItem[]
 
   @@index([categoryId])
   @@index([price])
@@ -87,34 +90,35 @@ model Product {
 }
 
 model CartItem {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  quantity  Int      @default(1)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int     @default(1)
   size      String?
   color     String?
 }
 
 model Order {
-  id              String      @id @default(cuid())
-  userId          String
-  user            User        @relation(fields: [userId], references: [id])
-  addressId       String?
-  address         Address?    @relation(fields: [addressId], references: [id])
-  totalAmount     Float
-  status          String      @default("PENDING") // PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
-  trackingNo      String?
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  addressId        String?
+  address          Address? @relation(fields: [addressId], references: [id])
+  totalAmount      Float
+  status           String   @default("PENDING") // PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+  trackingNo       String?
   shippingProvider String?
-  discountAmount   Float       @default(0)
-  shippingFee      Float       @default(50)
+  discountAmount   Float    @default(0)
+  shippingFee      Float    @default(50)
   couponCode       String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  
-  orderItems      OrderItem[]
-  payment         Payment?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  orderItems  OrderItem[]
+  payment     Payment?
+  couponUsage CouponUsage?
 
   @@index([userId])
   @@index([status])
@@ -128,29 +132,55 @@ model OrderItem {
   productId String
   product   Product @relation(fields: [productId], references: [id])
   quantity  Int     @default(1)
-  price     Float   // Price at time of purchase
+  price     Float // Price at time of purchase
   size      String?
   color     String?
 }
 
 model Payment {
-  id            String   @id @default(cuid())
-  orderId       String   @unique
-  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  amount        Float
-  provider      String   // 'CREDIT_CARD', 'PROMPTPAY', 'BANK_TRANSFER'
-  status        String   @default("PENDING") // PENDING, COMPLETED, FAILED, REFUNDED
-  transactionId String?
-  slipUrl       String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                    String    @id @default(cuid())
+  orderId               String    @unique
+  order                 Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount                Float
+  provider              String    @default("PROMPTPAY")
+  status                String    @default("PENDING") // PENDING, COMPLETED, FAILED, REFUNDED
+  transactionId         String?   @unique
+  slipUrl               String?
+  aiVerificationStatus  String    @default("PENDING") // PENDING, PASSED, REVIEW, FAILED, UNAVAILABLE
+  aiVerificationMessage String?
+  aiVerificationData    String?
+  aiVerifiedAt          DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([aiVerificationStatus])
+}
+
+model PaymentVerification {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slipUrl        String
+  expectedAmount Float
+  couponCode     String?
+  transactionId  String?
+  status         String
+  message        String?
+  resultData     String?
+  expiresAt      DateTime
+  usedAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([userId, status, expiresAt])
+  @@index([transactionId])
 }
 
 model Notification {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String   // 'promotion', 'order', 'system', 'announcement'
+  type      String // 'promotion', 'order', 'system', 'announcement'
   title     String
   message   String
   isRead    Boolean  @default(false)
@@ -161,31 +191,66 @@ model Notification {
 }
 
 model Coupon {
-  id            String    @id @default(cuid())
-  code          String    @unique // e.g. "FREESHIP99", "SAVE50", "NEWYEAR10"
-  description   String?   // e.g. "ซื้อครบ 99 บาท ส่งฟรี", "ลด 50 บาท ไม่มีขั้นต่ำ"
-  discountType  String    // 'FIXED' (ลดเป็นบาท), 'PERCENTAGE' (ลดเป็น %), 'FREE_SHIPPING' (ส่งฟรี)
-  discountValue Float     // e.g. 50 (FIXED), 10 (PERCENTAGE), 0 (FREE_SHIPPING)
-  minSpend      Float     @default(0) // 0 = ไม่มีขั้นต่ำ, 99 = ซื้อครบ 99 บาท
-  maxSpend      Float?    // ปริมาณลดสูงสุดกรณีลดเป็น %
-  maxUses       Int       @default(100) // สิทธิ์ทั้งหมด
-  usedCount     Int       @default(0)   // ถูกใช้ไปแล้ว
-  isActive      Boolean   @default(true)
-  expiresAt     DateTime? // วันและเวลาหมดอายุ
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  code            String    @unique // e.g. "FREESHIP99", "SAVE50", "NEWYEAR10"
+  description     String? // e.g. "ซื้อครบ 99 บาท ส่งฟรี", "ลด 50 บาท ไม่มีขั้นต่ำ"
+  discountType    String // 'FIXED' (ลดเป็นบาท), 'PERCENTAGE' (ลดเป็น %), 'FREE_SHIPPING' (ส่งฟรี)
+  discountValue   Float // e.g. 50 (FIXED), 10 (PERCENTAGE), 0 (FREE_SHIPPING)
+  minSpend        Float     @default(0) // 0 = ไม่มีขั้นต่ำ, 99 = ซื้อครบ 99 บาท
+  maxSpend        Float? // ปริมาณลดสูงสุดกรณีลดเป็น %
+  maxUses         Int       @default(100) // สิทธิ์ทั้งหมด
+  usedCount       Int       @default(0) // ถูกใช้ไปแล้ว
+  perUserLimit    Int       @default(1)
+  minItemQuantity Int       @default(0)
+  newMembersOnly  Boolean   @default(false)
+  assignedUserId  String?
+  assignedUser    User?     @relation("IssuedCoupons", fields: [assignedUserId], references: [id], onDelete: Cascade)
+  isActive        Boolean   @default(true)
+  expiresAt       DateTime? // วันและเวลาหมดอายุ
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  usages CouponUsage[]
+}
+
+model CouponUsage {
+  id        String   @id @default(cuid())
+  couponId  String
+  userId    String
+  orderId   String   @unique
+  createdAt DateTime @default(now())
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, userId])
 }
 
 model PopupBanner {
   id          String   @id @default(cuid())
-  title       String   // e.g. "⚡ PAYDAY เงินออก ช้อปเลย!"
-  description String?  // e.g. "รับฟรี! ออเดอร์แรก ส่งฟรีขั้นต่ำ 0 บาท พร้อมโค้ดส่วนลดพิเศษ"
-  imageUrl    String?  // e.g. "/images/banners/payday.png" (Optional image)
-  linkUrl     String?  // e.g. "/products" or "/cart" (Target URL when clicking button/image)
+  title       String // e.g. "⚡ PAYDAY เงินออก ช้อปเลย!"
+  description String? // e.g. "รับฟรี! ออเดอร์แรก ส่งฟรีขั้นต่ำ 0 บาท พร้อมโค้ดส่วนลดพิเศษ"
+  imageUrl    String? // e.g. "/images/banners/payday.png" (Optional image)
+  linkUrl     String? // e.g. "/products" or "/cart" (Target URL when clicking button/image)
   buttonText  String?  @default("ช้อปเลย >") // CTA Button text
   isActive    Boolean  @default(true) // เปิด/ปิดใช้งาน
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+model HomeBanner {
+  id           String   @id @default(cuid())
+  title        String
+  subtitle     String?
+  imageUrl     String
+  linkUrl      String?
+  isActive     Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isActive, displayOrder])
 }
 
 model PasswordResetToken {

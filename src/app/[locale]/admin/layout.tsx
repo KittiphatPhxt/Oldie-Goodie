@@ -14,7 +14,7 @@ export default async function AdminLayout({
   const session = await auth();
   const sessionUser = session?.user;
   
-  if (!sessionUser || !['ADMIN', 'MANAGER', 'STAFF'].includes((sessionUser as any).role)) {
+  if (!sessionUser || !['ADMIN', 'MANAGER', 'STAFF'].includes(sessionUser.role)) {
     redirect('/');
   }
 
@@ -32,22 +32,20 @@ export default async function AdminLayout({
   } : null;
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden w-full absolute inset-0 z-[100]">
-      
-      {/* Sidebar (Responsive Client Component) */}
+    <div className="absolute inset-0 z-[100] flex h-dvh w-full overflow-hidden bg-sky-50/70 text-slate-800">
       <AdminSidebar user={safeUser} />
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden w-full">
-        {/* Header padding left increased on mobile to accommodate the hamburger icon */}
-        <header className="bg-white shadow-sm h-16 flex items-center px-4 md:px-8 pl-16 md:pl-8 shrink-0">
-          <h1 className="text-xl font-semibold text-slate-800 truncate">Admin Oldie-Goodie</h1>
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-16 shrink-0 items-center border-b border-sky-100 bg-white/95 pl-16 pr-4 shadow-sm backdrop-blur lg:h-[72px] lg:px-8">
+          <div className="min-w-0">
+            <h1 className="truncate text-base font-extrabold text-slate-900 sm:text-lg">ศูนย์จัดการร้าน Oldie Goodie</h1>
+            <p className="hidden text-xs text-slate-500 sm:block">บริหารข้อมูลและตรวจสอบการดำเนินงานของร้านค้า</p>
+          </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-4 md:p-8">
-          {children}
+        <main data-admin-main className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 lg:p-7 xl:p-8">
+          <div className="mx-auto w-full max-w-[1600px]">{children}</div>
         </main>
       </div>
-      
     </div>
   );
 }

@@ -6,7 +6,15 @@ import { addToCart } from '@/app/actions/cart';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 
-export default function ProductClient({ product }: { product: any }) {
+interface ProductForCart {
+  id: string;
+  name: string;
+  stock: number;
+  colors: string | null;
+  sizeStocks: string | null;
+}
+
+export default function ProductClient({ product }: { product: ProductForCart }) {
   const router = useRouter();
 
   let availableColors = ['Black', 'White', 'Blue'];
@@ -39,16 +47,16 @@ export default function ProductClient({ product }: { product: any }) {
     try {
       const res = await addToCart(product.id, quantity, selectedSize, selectedColor);
       if (res.success) {
-        toast.success(`${quantity} x ${product.name} added to cart!`);
-        router.push('/cart');
+        toast.success(`เพิ่ม ${product.name} จำนวน ${quantity} ชิ้นลงตะกร้าเรียบร้อยแล้ว`);
+        router.refresh();
       } else if (res.requireLogin) {
-        toast.error('Please login to add items to your cart.');
+        toast.error('กรุณาเข้าสู่ระบบก่อนเพิ่มสินค้าลงตะกร้า');
         router.push('/sign-in?callbackUrl=/products/' + product.id);
       } else {
-        toast.error(res.error || 'Failed to add to cart');
+        toast.error(res.error || 'ไม่สามารถเพิ่มสินค้าลงตะกร้าได้');
       }
     } catch (error) {
-      toast.error('An unexpected error occurred');
+      toast.error('เกิดข้อผิดพลาดที่ไม่คาดคิด กรุณาลองใหม่อีกครั้ง');
     } finally {
       setIsAdding(false);
     }
@@ -62,13 +70,13 @@ export default function ProductClient({ product }: { product: any }) {
       if (res.success) {
         router.push('/cart');
       } else if (res.requireLogin) {
-        toast.error('Please login to continue.');
+        toast.error('กรุณาเข้าสู่ระบบเพื่อดำเนินการต่อ');
         router.push('/sign-in?callbackUrl=/cart');
       } else {
-        toast.error(res.error || 'Failed to add to cart');
+        toast.error(res.error || 'ไม่สามารถเพิ่มสินค้าลงตะกร้าได้');
       }
     } catch (error) {
-      toast.error('An unexpected error occurred');
+      toast.error('เกิดข้อผิดพลาดที่ไม่คาดคิด กรุณาลองใหม่อีกครั้ง');
     } finally {
       setIsAdding(false);
     }
@@ -77,7 +85,7 @@ export default function ProductClient({ product }: { product: any }) {
   return (
     <div className="space-y-6 mb-8">
       <div className="flex items-center">
-        <span className="w-24 text-sm text-slate-500 shrink-0">Color</span>
+        <span className="w-24 text-sm text-slate-500 shrink-0">สี</span>
         <div className="flex gap-2 flex-wrap">
           {colors.map(c => (
             <button 
@@ -96,7 +104,7 @@ export default function ProductClient({ product }: { product: any }) {
       </div>
       
       <div className="flex items-center">
-        <span className="w-24 text-sm text-slate-500 shrink-0">Size</span>
+        <span className="w-24 text-sm text-slate-500 shrink-0">ขนาด</span>
         <div className="flex gap-2 flex-wrap items-center">
           {availableSizes.map(item => {
             const isOutOfStock = item.stock <= 0;
@@ -127,7 +135,7 @@ export default function ProductClient({ product }: { product: any }) {
       </div>
 
       <div className="flex items-center">
-        <span className="w-24 text-sm text-slate-500 shrink-0">Quantity</span>
+        <span className="w-24 text-sm text-slate-500 shrink-0">จำนวน</span>
         <div className="flex items-center border border-slate-300 rounded-sm">
           <button 
             onClick={() => setQuantity(q => Math.max(1, q - 1))}
@@ -148,7 +156,7 @@ export default function ProductClient({ product }: { product: any }) {
             +
           </button>
         </div>
-        <span className="ml-4 text-sm text-slate-500">{product.stock} pieces available</span>
+        <span className="ml-4 text-sm text-slate-500">มีสินค้า {product.stock} ชิ้น</span>
       </div>
 
       {/* Action Buttons */}
@@ -159,14 +167,14 @@ export default function ProductClient({ product }: { product: any }) {
           className="flex-1 max-w-[250px] flex items-center justify-center gap-2 bg-brand-blue-50 text-brand-blue-600 border border-brand-blue-600 py-3 rounded-sm font-medium hover:bg-brand-blue-100 transition-colors disabled:opacity-50"
         >
           <ShoppingCart className="w-5 h-5" />
-          {isAdding ? 'Adding...' : 'Add To Cart'}
+          {isAdding ? 'กำลังเพิ่มสินค้า...' : 'เพิ่มสินค้าลงตะกร้า'}
         </button>
         <button 
           onClick={handleBuyNow}
           disabled={isAdding}
           className="flex-1 max-w-[250px] bg-brand-blue-600 text-white py-3 rounded-sm font-medium shadow-sm hover:bg-brand-blue-700 transition-colors disabled:opacity-50"
         >
-          Buy Now
+          ซื้อทันที
         </button>
       </div>
     </div>

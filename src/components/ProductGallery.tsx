@@ -14,7 +14,7 @@ export default function ProductGallery({ images, name }: ProductGalleryProps) {
   if (!images || images.length === 0) {
     return (
       <div className="w-full aspect-square relative rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 font-medium">
-        No Image Available
+        ยังไม่มีรูปภาพสินค้า
       </div>
     );
   }
@@ -27,7 +27,7 @@ export default function ProductGallery({ images, name }: ProductGalleryProps) {
       <div className="w-full aspect-square relative rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-sm group">
         <Image
           src={currentImage}
-          alt={`${name} - View ${selectedIndex + 1}`}
+          alt={`${name} รูปที่ ${selectedIndex + 1}`}
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-105"
           priority
@@ -49,7 +49,7 @@ export default function ProductGallery({ images, name }: ProductGalleryProps) {
             >
               <Image
                 src={imgUrl}
-                alt={`${name} thumbnail ${idx + 1}`}
+                alt={`ภาพขนาดย่อ ${name} รูปที่ ${idx + 1}`}
                 fill
                 className="object-cover"
               />

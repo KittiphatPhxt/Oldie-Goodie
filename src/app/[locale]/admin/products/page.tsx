@@ -17,5 +17,5 @@ export default async function AdminProductsPage() {
     }),
   ]);
 
-  return <ProductsClient initialProducts={products as any} categories={categories} />;
+  return <ProductsClient initialProducts={products} categories={categories} />;
 }

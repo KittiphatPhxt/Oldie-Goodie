@@ -14,6 +14,17 @@ export default function SignInPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!email.trim() || !password) {
+      toast.error('กรุณาระบุอีเมลและรหัสผ่านให้ครบถ้วน');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error('กรุณาระบุอีเมลให้ถูกต้อง');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -24,14 +35,14 @@ export default function SignInPage() {
       });
 
       if (result?.error) {
-        toast.error('Invalid email or password');
+        toast.error('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
       } else {
-        toast.success('Logged in successfully');
+        toast.success('เข้าสู่ระบบเรียบร้อยแล้ว');
         router.push('/');
         router.refresh();
       }
-    } catch (error) {
-      toast.error('Something went wrong. Please try again.');
+    } catch {
+      toast.error('เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
     } finally {
       setIsLoading(false);
     }
@@ -41,16 +52,16 @@ export default function SignInPage() {
     <div className="min-h-[calc(100vh-200px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-slate-50">
       <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-slate-100">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">Welcome Back</h2>
+          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">เข้าสู่ระบบ</h2>
           <p className="text-sm text-slate-500">
-            Sign in to continue to Oldie Goodie
+            กรุณาเข้าสู่ระบบเพื่อใช้งาน Oldie Goodie
           </p>
         </div>
 
-        <form className="space-y-6" onSubmit={handleSubmit}>
+        <form className="space-y-6" onSubmit={handleSubmit} noValidate>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">
-              Email Address
+              อีเมล
             </label>
             <input
               type="email"
@@ -58,17 +69,17 @@ export default function SignInPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 rounded-lg border border-slate-300 text-slate-900 bg-white focus:ring-2 focus:ring-brand-blue-500 focus:border-brand-blue-500 transition-colors"
-              placeholder="you@example.com"
+              placeholder="ชื่ออีเมลของท่าน"
             />
           </div>
 
           <div>
             <div className="flex justify-between items-center mb-2">
               <label className="block text-sm font-medium text-slate-700">
-                Password
+                รหัสผ่าน
               </label>
               <Link href="/forgot-password" className="text-sm font-medium text-brand-blue-600 hover:text-brand-blue-500">
-                Forgot password?
+                ลืมรหัสผ่าน
               </Link>
             </div>
             <input
@@ -86,15 +97,15 @@ export default function SignInPage() {
             disabled={isLoading}
             className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-brand-blue-600 hover:bg-brand-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
-            {isLoading ? 'Signing in...' : 'Sign in'}
+            {isLoading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
           </button>
         </form>
 
         <div className="mt-8 text-center">
           <p className="text-sm text-slate-600">
-            Don't have an account?{' '}
+            ยังไม่มีบัญชีผู้ใช้งานใช่หรือไม่{' '}
             <Link href="/sign-up" className="font-bold text-brand-blue-600 hover:text-brand-blue-500">
-              Sign up now
+              สมัครสมาชิก
             </Link>
           </p>
         </div>

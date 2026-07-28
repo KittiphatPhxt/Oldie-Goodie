@@ -11,5 +11,5 @@ export default async function AdminCategoriesPage() {
     orderBy: { createdAt: 'desc' },
   });
 
-  return <CategoriesClient initialCategories={categories as any} />;
+  return <CategoriesClient initialCategories={categories} />;
 }

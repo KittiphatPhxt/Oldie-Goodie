@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 export default function UserDropdown({ user }: { user: { id?: string; name?: string | null; email?: string | null; image?: string | null; role?: string; username?: string | null } }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  const displayName = user.username || (user.email ? user.email.split('@')[0] : user.name) || 'Member';
+  const displayName = user.username || (user.email ? user.email.split('@')[0] : user.name) || 'สมาชิก';
 
   return (
     <div className="relative">
@@ -18,7 +18,7 @@ export default function UserDropdown({ user }: { user: { id?: string; name?: str
         className="flex items-center gap-2 hover:bg-brand-blue-600 px-3 py-1.5 rounded-md transition-colors"
       >
         {user.image ? (
-          <img src={user.image} alt="Profile" className="w-6 h-6 rounded-full object-cover border border-white/50" />
+          <img src={user.image} alt="รูปโปรไฟล์" className="w-6 h-6 rounded-full object-cover border border-white/50" />
         ) : (
           <div className="w-6 h-6 bg-brand-blue-400 rounded-full flex items-center justify-center font-bold text-xs text-white">
             {displayName.charAt(0).toUpperCase()}
@@ -34,17 +34,17 @@ export default function UserDropdown({ user }: { user: { id?: string; name?: str
           {user.id && (
             <div className="px-4 py-2 border-b border-slate-100 bg-slate-50/70 mb-1 flex items-center justify-between gap-2">
               <div className="overflow-hidden">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Customer UID</div>
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">รหัสประจำตัวลูกค้า</div>
                 <div className="text-xs font-mono font-bold text-amber-700 truncate">{user.id}</div>
               </div>
               <button 
                 onClick={(e) => {
                   e.stopPropagation();
                   navigator.clipboard.writeText(user.id!);
-                  toast.success('คัดลอก Customer UID เรียบร้อยแล้ว!');
+                  toast.success('คัดลอกรหัสประจำตัวลูกค้าเรียบร้อยแล้ว');
                 }}
                 className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-100/50 rounded-lg transition-colors cursor-pointer shrink-0 active:scale-90"
-                title="Copy UID"
+                title="คัดลอกรหัสประจำตัวลูกค้า"
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
@@ -55,7 +55,7 @@ export default function UserDropdown({ user }: { user: { id?: string; name?: str
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors font-medium"
           >
-            <User className="w-4 h-4 text-slate-500" /> My Profile
+            <User className="w-4 h-4 text-slate-500" /> ข้อมูลส่วนตัว
           </Link>
           {user.role && ['ADMIN', 'MANAGER', 'STAFF'].includes(user.role) && (
             <Link 
@@ -63,7 +63,7 @@ export default function UserDropdown({ user }: { user: { id?: string; name?: str
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors text-brand-blue-600 font-bold"
             >
-              <ShieldCheck className="w-4 h-4 text-brand-blue-600" /> Admin Dashboard
+              <ShieldCheck className="w-4 h-4 text-brand-blue-600" /> ระบบผู้ดูแล
             </Link>
           )}
           <div className="h-px bg-slate-100 my-1"></div>
@@ -71,7 +71,7 @@ export default function UserDropdown({ user }: { user: { id?: string; name?: str
             onClick={() => signOut({ callbackUrl: '/' })}
             className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors w-full text-left text-red-600"
           >
-            <LogOut className="w-4 h-4" /> Logout
+            <LogOut className="w-4 h-4" /> ออกจากระบบ
           </button>
         </div>
       )}

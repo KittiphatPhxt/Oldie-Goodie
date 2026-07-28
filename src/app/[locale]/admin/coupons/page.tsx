@@ -6,5 +6,11 @@ export default async function AdminCouponsPage() {
     orderBy: { createdAt: 'desc' },
   });
 
-  return <CouponsClient initialCoupons={coupons as any} />;
+  const serializableCoupons = coupons.map((coupon) => ({
+    ...coupon,
+    expiresAt: coupon.expiresAt?.toISOString() || null,
+    createdAt: coupon.createdAt.toISOString(),
+  }));
+
+  return <CouponsClient initialCoupons={serializableCoupons} />;
 }

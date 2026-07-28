@@ -1,6 +1,7 @@
 'use server';
 
 import prisma from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 
 export interface GetProductsParams {
   search?: string;
@@ -16,7 +17,7 @@ export async function getProducts(params: GetProductsParams = {}) {
   try {
     const { search, categoryId, minPrice, maxPrice, sort = 'newest', limit } = params;
 
-    const where: any = {
+    const where: Prisma.ProductWhereInput = {
       stock: { gt: 0 }
     };
 
@@ -41,7 +42,7 @@ export async function getProducts(params: GetProductsParams = {}) {
     }
 
     // 4. การเรียงลำดับ (Sorting)
-    let orderBy: any = { createdAt: 'desc' };
+    let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
     if (sort === 'price_asc') orderBy = { price: 'asc' };
     if (sort === 'price_desc') orderBy = { price: 'desc' };
     if (sort === 'popular') orderBy = { soldCount: 'desc' };
@@ -57,9 +58,9 @@ export async function getProducts(params: GetProductsParams = {}) {
     });
 
     return { success: true, count: products.length, products };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in getProducts:', error);
-    return { success: false, error: error.message || 'Failed to fetch products', products: [] };
+    return { success: false, error: 'ไม่สามารถเรียกดูสินค้าได้ในขณะนี้', products: [] };
   }
 }
 
@@ -74,12 +75,12 @@ export async function getProductById(id: string) {
     });
 
     if (!product) {
-      return { success: false, error: 'Product not found', product: null };
+      return { success: false, error: 'ไม่พบสินค้าที่ต้องการ', product: null };
     }
 
     return { success: true, product };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in getProductById:', error);
-    return { success: false, error: error.message || 'Failed to fetch product', product: null };
+    return { success: false, error: 'ไม่สามารถเรียกดูรายละเอียดสินค้าได้ในขณะนี้', product: null };
   }
 }

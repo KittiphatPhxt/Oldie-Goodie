@@ -19,9 +19,19 @@ interface OrderItem {
 }
 
 interface Payment {
+  id: string;
   provider: string;
   status: string;
   slipUrl: string | null;
+  transactionId?: string | null;
+  aiVerificationStatus?: string | null;
+  aiVerificationMessage?: string | null;
+  aiVerificationData?: string | null;
+  aiVerifiedAt?: Date | string | null;
+}
+
+function getPaymentSlipSource(payment: Payment) {
+  return payment.slipUrl ? `/api/payment-slips/${encodeURIComponent(payment.id)}` : null;
 }
 
 interface Address {
@@ -51,12 +61,20 @@ interface Order {
 }
 
 const STATUS_OPTIONS = [
-  { value: 'PENDING', label: 'Pending', icon: Clock, color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
-  { value: 'PROCESSING', label: 'Processing', icon: Package, color: 'bg-blue-100 text-blue-700 border-blue-200' },
-  { value: 'SHIPPED', label: 'Shipped', icon: Truck, color: 'bg-purple-100 text-purple-700 border-purple-200' },
-  { value: 'DELIVERED', label: 'Delivered', icon: CheckCircle, color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  { value: 'CANCELLED', label: 'Cancelled', icon: XCircle, color: 'bg-rose-100 text-rose-700 border-rose-200' },
+  { value: 'PENDING', label: 'รอชำระเงิน', icon: Clock, color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
+  { value: 'PROCESSING', label: 'กำลังเตรียมจัดส่ง', icon: Package, color: 'bg-blue-100 text-blue-700 border-blue-200' },
+  { value: 'SHIPPED', label: 'จัดส่งแล้ว', icon: Truck, color: 'bg-purple-100 text-purple-700 border-purple-200' },
+  { value: 'DELIVERED', label: 'จัดส่งสำเร็จ', icon: CheckCircle, color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+  { value: 'CANCELLED', label: 'ยกเลิกแล้ว', icon: XCircle, color: 'bg-rose-100 text-rose-700 border-rose-200' },
 ];
+
+const AI_VERIFICATION_LABELS: Record<string, { label: string; className: string }> = {
+  PASSED: { label: 'ข้อมูลสอดคล้อง', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  REVIEW: { label: 'ควรตรวจสอบเพิ่มเติม', className: 'border-amber-200 bg-amber-50 text-amber-700' },
+  FAILED: { label: 'พบข้อมูลไม่สอดคล้อง', className: 'border-rose-200 bg-rose-50 text-rose-700' },
+  UNAVAILABLE: { label: 'ระบบอัตโนมัติไม่พร้อมใช้งาน', className: 'border-slate-200 bg-slate-50 text-slate-600' },
+  PENDING: { label: 'กำลังตรวจสอบ', className: 'border-sky-200 bg-sky-50 text-sky-700' },
+};
 
 export default function OrdersClient({ initialOrders }: { initialOrders: Order[] }) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
@@ -85,8 +103,8 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
       setOrders(updated);
       setSelectedOrder({ ...selectedOrder, trackingNo, shippingProvider, status: 'SHIPPED' });
       toast.success('บันทึกเลขพัสดุและแจ้งจัดส่งเรียบร้อยแล้ว!');
-    } catch (err: any) {
-      toast.error('เกิดข้อผิดพลาด: ' + err.message);
+    } catch (err: unknown) {
+      toast.error('เกิดข้อผิดพลาด: ' + (err instanceof Error ? err.message : 'ไม่ทราบสาเหตุ'));
     } finally {
       setUpdatingId(null);
     }
@@ -115,8 +133,8 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
       });
       toast.success(status === 'COMPLETED' ? 'อนุมัติสลิปโอนเงินเรียบร้อยแล้ว!' : 'ปฏิเสธสลิปและคืนสต๊อกสินค้าเรียบร้อยแล้ว!');
       setViewingSlipUrl(null);
-    } catch (err: any) {
-      toast.error('เกิดข้อผิดพลาด: ' + err.message);
+    } catch (err: unknown) {
+      toast.error('เกิดข้อผิดพลาด: ' + (err instanceof Error ? err.message : 'ไม่ทราบสาเหตุ'));
     } finally {
       setUpdatingId(null);
     }
@@ -133,8 +151,8 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
         setSelectedOrder({ ...selectedOrder, status: newStatus });
       }
       toast.success('อัปเดตสถานะคำสั่งซื้อเรียบร้อยแล้ว');
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to update order status');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'ไม่สามารถปรับปรุงสถานะคำสั่งซื้อได้');
     } finally {
       setUpdatingId(null);
     }
@@ -146,61 +164,59 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
     try {
       const res = await deleteOrder(orderId);
       if (!res.success) {
-        throw new Error(res.error || 'Failed to delete order');
+        throw new Error(res.error || 'ไม่สามารถลบคำสั่งซื้อได้');
       }
       setOrders(orders.filter((o) => o.id !== orderId));
       if (selectedOrder && selectedOrder.id === orderId) {
         setSelectedOrder(null);
       }
       toast.success('ลบคำสั่งซื้อเรียบร้อยแล้ว!');
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete order');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'ไม่สามารถลบคำสั่งซื้อได้');
     } finally {
       setUpdatingId(null);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-800">Orders</h2>
-        <p className="text-sm text-slate-500">Track and manage customer purchases and order fulfillment</p>
+    <div className="space-y-5 sm:space-y-6">
+      <div className="rounded-2xl border border-sky-100 bg-gradient-to-r from-sky-100/80 via-white to-cyan-50 p-4 shadow-sm sm:p-6">
+        <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">คำสั่งซื้อ</h2>
+        <p className="text-sm text-slate-500">ติดตามและจัดการคำสั่งซื้อและการจัดส่งของลูกค้า</p>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm">
         {orders.length === 0 ? (
           <div className="p-12 text-center text-slate-500">
-            <p>No orders placed yet.</p>
+            <p>ยังไม่มีคำสั่งซื้อ</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-600">
+            <table className="admin-responsive-table w-full text-left text-sm text-slate-600">
               <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-100">
                 <tr>
-                  <th className="px-6 py-4">Order ID</th>
-                  <th className="px-6 py-4">Customer</th>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Total</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                  <th className="px-6 py-4">เลขที่คำสั่งซื้อ</th>
+                  <th className="px-6 py-4">ลูกค้า</th>
+                  <th className="px-6 py-4">วันที่</th>
+                  <th className="px-6 py-4">สถานะ</th>
+                  <th className="px-6 py-4">ยอดรวม</th>
+                  <th className="px-6 py-4 text-right">จัดการ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {orders.map((order) => {
                   const statusInfo = STATUS_OPTIONS.find((s) => s.value === order.status) || STATUS_OPTIONS[0];
-                  const StatusIcon = statusInfo.icon;
-
                   return (
                     <tr key={order.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4 font-mono text-xs font-semibold text-slate-700">
-                        ORD-{order.id.slice(-6).toUpperCase()}
+                      <td data-label="เลขที่คำสั่งซื้อ" className="px-6 py-4 font-mono text-xs font-semibold text-slate-700">
+                        คำสั่งซื้อ-{order.id.slice(-6).toUpperCase()}
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="font-medium text-slate-800">{order.user?.name || 'Guest User'}</div>
+                      <td data-label="ลูกค้า" className="px-6 py-4">
+                        <div className="font-medium text-slate-800">{order.user?.name || 'ลูกค้าที่ไม่ระบุชื่อ'}</div>
                         <div className="text-xs text-slate-400">{order.user?.email}</div>
                       </td>
-                      <td className="px-6 py-4 text-slate-500">
-                        {new Date(order.createdAt).toLocaleDateString('en-GB', {
+                      <td data-label="วันที่สั่งซื้อ" className="px-6 py-4 text-slate-500">
+                        {new Date(order.createdAt).toLocaleDateString('th-TH', {
                           day: '2-digit',
                           month: 'short',
                           year: 'numeric',
@@ -208,7 +224,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                           minute: '2-digit',
                         })}
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-label="สถานะ" className="px-6 py-4">
                         <div className="flex items-center gap-2">
                           <select
                             disabled={updatingId === order.id}
@@ -225,17 +241,17 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                           {updatingId === order.id && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400" />}
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-bold text-slate-800">
+                      <td data-label="ยอดรวม" className="px-6 py-4 font-bold text-slate-800">
                         ฿{order.totalAmount.toLocaleString()}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td data-label="จัดการ" className="px-6 py-4 text-right">
                         <div className="flex justify-end items-center gap-1.5">
                           <button
                             onClick={() => handleOpenModal(order)}
                             className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            Details
+                            รายละเอียด
                           </button>
                           <button
                             onClick={() => handleDeleteOrder(order.id)}
@@ -258,33 +274,34 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
 
       {/* Order Details Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-[200] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-xl border border-slate-100 space-y-6 my-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-4">
-              <div>
+        <div className="admin-mobile-modal fixed inset-0 z-[300] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" className="my-2 max-h-[94dvh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-2xl border border-sky-100 bg-white p-4 shadow-xl sm:my-6 sm:p-6">
+            <div className="relative flex flex-col gap-3 border-b border-slate-100 pb-4 pr-10 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <h3 className="text-lg font-bold text-slate-800">
-                  Order Details: ORD-{selectedOrder.id.slice(-6).toUpperCase()}
+                  รายละเอียดคำสั่งซื้อ: {selectedOrder.id.slice(-6).toUpperCase()}
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Placed on {new Date(selectedOrder.createdAt).toLocaleString('en-GB')}
+                  สั่งซื้อเมื่อ {new Date(selectedOrder.createdAt).toLocaleString('th-TH')}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex w-full sm:w-auto">
                 <button
                   onClick={() => handleDeleteOrder(selectedOrder.id)}
                   disabled={updatingId === selectedOrder.id}
-                  className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-100 sm:w-auto"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   ลบคำสั่งซื้อนี้
                 </button>
-                <button
-                  onClick={() => setSelectedOrder(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
               </div>
+              <button
+                onClick={() => setSelectedOrder(null)}
+                className="absolute right-0 top-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                aria-label="ปิดหน้าต่างรายละเอียดคำสั่งซื้อ"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
 
             {/* 2-Column Grid Layout */}
@@ -294,13 +311,13 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                 {/* Customer & Address Info */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-600">
                   <div>
-                    <span className="font-semibold text-slate-800 uppercase block mb-1">Customer Info</span>
-                    <p className="font-medium text-slate-700">{selectedOrder.user?.name || 'N/A'}</p>
-                    <p className="text-slate-500 truncate">{selectedOrder.user?.email}</p>
+                    <span className="font-semibold text-slate-800 uppercase block mb-1">ข้อมูลลูกค้า</span>
+                    <p className="font-medium text-slate-700">{selectedOrder.user?.name || 'ไม่มีข้อมูล'}</p>
+                    <p className="break-all text-slate-500">{selectedOrder.user?.email}</p>
                   </div>
 
                   <div>
-                    <span className="font-semibold text-slate-800 uppercase block mb-1">Shipping Address</span>
+                    <span className="font-semibold text-slate-800 uppercase block mb-1">ที่อยู่จัดส่ง</span>
                     {selectedOrder.address ? (
                       <>
                         <p className="font-medium text-slate-700">
@@ -313,7 +330,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                         </p>
                       </>
                     ) : (
-                      <p className="text-slate-400 italic">No shipping address recorded</p>
+                      <p className="text-slate-400 italic">ไม่พบข้อมูลที่อยู่จัดส่ง</p>
                     )}
                   </div>
                 </div>
@@ -322,23 +339,23 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="font-semibold text-xs text-slate-700 uppercase">
-                      Items Purchased ({selectedOrder.orderItems?.length || 0})
+                      สินค้าที่สั่งซื้อ ({selectedOrder.orderItems?.length || 0})
                     </span>
                   </div>
                   <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-y-auto max-h-[260px] pr-1">
                     {selectedOrder.orderItems && selectedOrder.orderItems.length > 0 ? (
                       selectedOrder.orderItems.map((item) => (
-                        <div key={item.id} className="p-3 flex items-center gap-3 bg-white">
+                        <div key={item.id} className="flex items-start gap-3 bg-white p-3 sm:items-center">
                           <div className="w-12 h-12 relative rounded-lg bg-slate-50 overflow-hidden flex-shrink-0 border border-slate-200">
                             {item.product?.imageUrl && (
-                              <Image src={item.product.imageUrl} alt={item.product?.name || 'Product'} fill className="object-cover" />
+                              <Image src={item.product.imageUrl} alt={item.product?.name || 'สินค้า'} fill className="object-cover" />
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-sm text-slate-800 truncate">{item.product?.name || 'Deleted Product'}</p>
+                            <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-800 sm:line-clamp-1">{item.product?.name || 'สินค้าที่ถูกลบแล้ว'}</p>
                             <p className="text-xs text-slate-400">
-                              {item.size ? `Size: ${item.size} ` : ''}
-                              {item.color ? `| Color: ${item.color}` : ''}
+                              {item.size ? `ขนาด: ${item.size} ` : ''}
+                              {item.color ? `| สี: ${item.color}` : ''}
                             </p>
                           </div>
                           <div className="text-right shrink-0">
@@ -364,35 +381,60 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                   {/* Payment Slip */}
                   {selectedOrder.payment?.slipUrl ? (
                     <div className="space-y-2">
-                      <span className="font-semibold text-xs text-slate-700 uppercase block">Payment Slip / หลักฐานชำระเงิน</span>
+                      <span className="font-semibold text-xs text-slate-700 uppercase block">หลักฐานการชำระเงิน</span>
                       <div 
-                        onClick={() => setViewingSlipUrl(selectedOrder.payment!.slipUrl!)}
+                        onClick={() => setViewingSlipUrl(getPaymentSlipSource(selectedOrder.payment!)!)}
                         className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-100/80 transition-colors group"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-12 h-16 relative rounded-lg bg-white overflow-hidden border border-slate-200 shadow-2xs shrink-0 group-hover:scale-105 transition-transform">
-                            <Image src={selectedOrder.payment.slipUrl} alt="Payment Slip" fill className="object-cover" />
+                            <Image src={getPaymentSlipSource(selectedOrder.payment)!} alt="หลักฐานการชำระเงิน" fill className="object-cover" unoptimized />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-800 truncate">Attached Slip Image</p>
-                            <p className="text-[11px] text-brand-blue-600 font-medium">Click to preview</p>
+                            <p className="text-xs font-bold text-slate-800 truncate">รูปภาพหลักฐานการชำระเงิน</p>
+                            <p className="text-[11px] text-brand-blue-600 font-medium">คลิกเพื่อดูตัวอย่าง</p>
                           </div>
                         </div>
                         <button 
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setViewingSlipUrl(selectedOrder.payment!.slipUrl!);
+                            setViewingSlipUrl(getPaymentSlipSource(selectedOrder.payment!)!);
                           }}
                           className="px-3 py-2 bg-brand-blue-600 hover:bg-brand-blue-700 text-white text-xs font-bold rounded-lg transition shadow-xs whitespace-nowrap cursor-pointer shrink-0"
                         >
                           เปิดดูสลิป
                         </button>
                       </div>
+                      {(() => {
+                        const verification = AI_VERIFICATION_LABELS[selectedOrder.payment?.aiVerificationStatus || 'PENDING']
+                          || AI_VERIFICATION_LABELS.PENDING;
+                        return (
+                          <div className={`rounded-xl border p-3 ${verification.className}`}>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-bold">ผลการช่วยตรวจสอบด้วย Gemini</span>
+                              <span className="rounded-full border border-current/20 bg-white/60 px-2.5 py-1 text-[11px] font-bold">
+                                {verification.label}
+                              </span>
+                            </div>
+                            <p className="mt-2 text-xs leading-relaxed">
+                              {selectedOrder.payment?.aiVerificationMessage || 'ระบบกำลังประมวลผลหลักฐานการชำระเงิน'}
+                            </p>
+                            {selectedOrder.payment?.transactionId && (
+                              <p className="mt-2 break-all text-[11px]">
+                                เลขอ้างอิงธุรกรรม: <strong>{selectedOrder.payment.transactionId}</strong>
+                              </p>
+                            )}
+                            <p className="mt-2 text-[10px] opacity-75">
+                              ผลนี้ใช้ประกอบการตรวจสอบเท่านั้น ผู้ดูแลต้องตรวจสอบสลิปก่อนอนุมัติทุกครั้ง
+                            </p>
+                          </div>
+                        );
+                      })()}
                     </div>
                   ) : (
                     <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 text-center text-xs text-slate-400">
-                      No payment slip attached
+                      ยังไม่มีหลักฐานการชำระเงิน
                     </div>
                   )}
 
@@ -403,7 +445,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                     </span>
                     <div className="bg-indigo-50/60 p-4 rounded-xl border border-indigo-100 space-y-3">
                       <div>
-                        <label className="block text-xs font-bold text-indigo-950 mb-1">ขนส่ง (Shipping Provider)</label>
+                        <label className="block text-xs font-bold text-indigo-950 mb-1">ผู้ให้บริการขนส่ง</label>
                         <select
                           value={shippingProvider}
                           onChange={(e) => setShippingProvider(e.target.value)}
@@ -417,7 +459,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-indigo-950 mb-1">เลขพัสดุ (Tracking Number)</label>
+                        <label className="block text-xs font-bold text-indigo-950 mb-1">เลขพัสดุ</label>
                         <input
                           type="text"
                           placeholder="เช่น TH123456789TH"
@@ -444,13 +486,13 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                 {/* Payment & Summary */}
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
                   <div>
-                    <span className="text-[11px] text-slate-400 block uppercase font-semibold">Payment Method</span>
+                    <span className="text-[11px] text-slate-400 block uppercase font-semibold">วิธีชำระเงิน</span>
                     <span className="font-bold text-sm text-slate-700">
-                      {selectedOrder.payment?.provider || 'Standard Payment'}
+                      พร้อมเพย์คิวอาร์
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[11px] text-slate-400 block uppercase font-semibold">Total Amount</span>
+                    <span className="text-[11px] text-slate-400 block uppercase font-semibold">ยอดรวมสุทธิ</span>
                     <span className="font-extrabold text-xl text-brand-blue-600">
                       ฿{selectedOrder.totalAmount.toLocaleString()}
                     </span>
@@ -470,11 +512,13 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
         >
           <div 
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-md w-full bg-white p-3 rounded-2xl shadow-2xl overflow-hidden flex flex-col items-center cursor-default border border-white/20" 
+            role="dialog"
+            aria-modal="true"
+            className="relative flex max-h-[94dvh] w-full max-w-md flex-col items-center overflow-hidden rounded-2xl border border-white/20 bg-white p-3 shadow-2xl"
           >
             <div className="w-full flex justify-between items-center px-3 py-2 border-b border-slate-100 mb-2">
               <span className="font-bold text-sm text-slate-800 flex items-center gap-2">
-                <span>🖼️</span> Payment Slip Verification
+                ตรวจสอบหลักฐานการชำระเงิน
               </span>
               <button 
                 onClick={() => setViewingSlipUrl(null)}
@@ -484,7 +528,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
               </button>
             </div>
             <div className="relative w-full h-[65vh] bg-slate-900/5 rounded-xl overflow-hidden flex items-center justify-center">
-              <Image src={viewingSlipUrl} alt="Full Payment Slip" fill className="object-contain" />
+              <Image src={viewingSlipUrl} alt="หลักฐานการชำระเงินฉบับเต็ม" fill className="object-contain" unoptimized />
             </div>
             <div className="w-full pt-3 pb-2 flex flex-wrap items-center justify-between gap-2 px-3 bg-slate-50 border-t border-slate-100">
               <div className="flex items-center gap-2">
@@ -492,15 +536,15 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                   type="button"
                   onClick={() => handleVerifyPayment('COMPLETED')}
                   disabled={updatingId === selectedOrder?.id}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 sm:px-4"
                 >
-                  <CheckCircle className="w-4 h-4" /> ✅ อนุมัติสลิป (Approve)
+                  <CheckCircle className="w-4 h-4" /> อนุมัติหลักฐาน
                 </button>
                 <button
                   type="button"
                   onClick={() => handleVerifyPayment('FAILED')}
                   disabled={updatingId === selectedOrder?.id}
-                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 sm:px-4"
                 >
                   <XCircle className="w-4 h-4" /> ❌ ปฏิเสธ (คืนสต๊อก)
                 </button>
@@ -511,7 +555,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                 rel="noopener noreferrer"
                 className="text-xs text-brand-blue-600 hover:underline font-bold"
               >
-                Open Original File ↗
+                เปิดไฟล์ต้นฉบับ ↗
               </a>
             </div>
           </div>

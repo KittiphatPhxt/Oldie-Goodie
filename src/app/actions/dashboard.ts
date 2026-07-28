@@ -5,9 +5,9 @@ import { auth } from '@/auth';
 
 async function checkAdmin() {
   const session = await auth();
-  const role = (session?.user as any)?.role;
-  if (!session?.user || !['ADMIN', 'MANAGER', 'STAFF'].includes(role)) {
-    throw new Error('Unauthorized');
+  const role = session?.user?.role;
+  if (!session?.user || !['ADMIN', 'MANAGER', 'STAFF'].includes(role || '')) {
+    throw new Error('ท่านไม่มีสิทธิ์ดูข้อมูลภาพรวม');
   }
 }
 
@@ -74,11 +74,11 @@ export async function getDashboardStats() {
         recentOrders,
       },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error fetching dashboard stats:', error);
     return {
       success: false,
-      error: error.message || 'Failed to fetch dashboard statistics',
+      error: error instanceof Error ? error.message : 'ไม่สามารถเรียกดูข้อมูลภาพรวมได้',
       stats: null,
     };
   }

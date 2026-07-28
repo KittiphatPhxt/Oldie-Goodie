@@ -49,7 +49,7 @@ export default function CookieBanner() {
             <button 
               onClick={handleDecline}
               className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors p-1"
-              aria-label="Close"
+              aria-label="ปิด"
             >
               <X className="w-4 h-4" />
             </button>
@@ -61,7 +61,7 @@ export default function CookieBanner() {
                 </div>
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 mb-1">เราใช้คุกกี้ (Cookies) 🍪</h3>
+                <h3 className="font-bold text-slate-900 mb-1">เราใช้คุกกี้ 🍪</h3>
                 <p className="text-sm text-slate-600 leading-relaxed mb-4">
                   เว็บไซต์นี้ใช้คุกกี้เพื่อเพิ่มประสิทธิภาพและประสบการณ์ที่ดีในการใช้งานเว็บไซต์ของคุณ การกด &quot;ยอมรับ&quot; ถือว่าคุณยินยอมให้เราใช้คุกกี้ตาม <Link href="/privacy" className="text-brand-blue-600 hover:underline font-medium">นโยบายความเป็นส่วนตัว</Link> ของเรา
                 </p>

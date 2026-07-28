@@ -9,7 +9,7 @@ async function checkAdmin() {
   const session = await auth();
   const role = (session?.user as { role?: string })?.role;
   if (!session?.user || !['ADMIN', 'MANAGER', 'STAFF'].includes(role || '')) {
-    throw new Error('Unauthorized');
+    throw new Error('ท่านไม่มีสิทธิ์ดำเนินการ');
   }
 }
 
@@ -41,9 +41,9 @@ export async function createProduct(data: {
       originalPrice: data.originalPrice ? Number(data.originalPrice) : null,
       stock: Number(data.stock),
       sizeStocks: data.sizeStocks || null,
-      colors: data.colors || 'Black, White, Blue',
+      colors: data.colors || 'ดำ, ขาว, น้ำเงิน',
       material: data.material || '100% Cotton Premium',
-      shipsFrom: data.shipsFrom || 'Bangkok, Thailand',
+      shipsFrom: data.shipsFrom || 'กรุงเทพมหานคร',
       imageUrl: data.imageUrl || null,
       images: data.images || null,
       categoryId: data.categoryId,
@@ -118,8 +118,8 @@ export async function deleteProduct(id: string) {
     revalidatePath('/admin/products');
     revalidatePath('/');
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error?.message || 'Failed to delete product' };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : 'ไม่สามารถลบสินค้าได้' };
   }
 }
 
@@ -316,9 +316,9 @@ export async function deleteOrder(orderId: string) {
     revalidatePath('/admin');
     revalidatePath('/profile/purchases');
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error deleting order:', error);
-    return { success: false, error: error?.message || 'Failed to delete order' };
+    return { success: false, error: error instanceof Error ? error.message : 'ไม่สามารถลบคำสั่งซื้อได้' };
   }
 }
 

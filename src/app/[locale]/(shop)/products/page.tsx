@@ -1,3 +1,3 @@
 export default function ProductsPage() {
-  return <div>Products Page</div>;
+  return <div>หน้ารายการสินค้า</div>;
 }

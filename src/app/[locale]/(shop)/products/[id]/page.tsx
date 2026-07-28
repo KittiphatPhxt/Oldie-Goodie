@@ -16,10 +16,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   }
 
   let allImages: string[] = [];
-  if ((product as any).images) {
+  if (product.images) {
     try {
-      allImages = JSON.parse((product as any).images);
-    } catch (e) {}
+      const parsed: unknown = JSON.parse(product.images);
+      allImages = Array.isArray(parsed) ? parsed.filter((image): image is string => typeof image === 'string') : [];
+    } catch {}
   }
   if (allImages.length === 0 && product.imageUrl) {
     allImages = [product.imageUrl];
@@ -46,7 +47,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               
               <div className="flex items-center gap-3 text-xs md:text-sm mb-4 text-slate-600">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-md font-bold">
-                  {(product as any).conditionBadge || "✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)"}
+                  {product.conditionBadge || 'สินค้ามือสองจำนวนจำกัด'}
                 </span>
                 <span className="text-slate-300">|</span>
                 <span>ขายแล้ว: <strong className="text-slate-900">{product.soldCount}</strong> ชิ้น</span>
@@ -70,11 +71,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               <div className="mt-8 border-t border-slate-100 pt-6 space-y-4">
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   <ShieldCheck className="w-5 h-5 text-brand-blue-500" />
-                  100% Authentic Guarantee
+                  ตรวจสอบรายละเอียดสินค้าก่อนจัดส่ง
                 </div>
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   <Truck className="w-5 h-5 text-brand-blue-500" />
-                  Free Shipping over ฿99
+                  ค่าจัดส่งเป็นไปตามเงื่อนไขของร้าน
                 </div>
               </div>
 
@@ -85,37 +86,37 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         {/* Product Details Section */}
         <div className="bg-white rounded-sm shadow-sm p-4 md:p-6">
           <div className="bg-slate-50 p-3 mb-4 rounded-sm">
-            <h2 className="text-lg font-bold text-slate-800">Product Specifications</h2>
+            <h2 className="text-lg font-bold text-slate-800">รายละเอียดสินค้า</h2>
           </div>
           <div className="space-y-4 text-sm text-slate-700 mb-8 max-w-3xl">
             <div className="flex">
-              <span className="w-36 text-slate-500 font-medium">Category</span>
-              <span className="text-brand-blue-600 font-semibold">{(product as any).category?.name || 'General'}</span>
+              <span className="w-36 text-slate-500 font-medium">หมวดหมู่</span>
+              <span className="text-brand-blue-600 font-semibold">{product.category?.name || 'ไม่ระบุหมวดหมู่'}</span>
             </div>
             <div className="flex">
-              <span className="w-36 text-slate-500 font-medium">Available Colors</span>
-              <span>{(product as any).colors || 'Black, White, Blue'}</span>
+              <span className="w-36 text-slate-500 font-medium">สีที่มี</span>
+              <span>{product.colors || 'ไม่ระบุ'}</span>
             </div>
             <div className="flex">
-              <span className="w-36 text-slate-500 font-medium">Material</span>
-              <span>{(product as any).material || '100% Cotton Premium'}</span>
+              <span className="w-36 text-slate-500 font-medium">วัสดุ</span>
+              <span>{product.material || 'ไม่ระบุ'}</span>
             </div>
             <div className="flex">
-              <span className="w-36 text-slate-500 font-medium">Stock</span>
-              <span>{product.stock} pieces</span>
+              <span className="w-36 text-slate-500 font-medium">สินค้าในคลัง</span>
+              <span>{product.stock} ชิ้น</span>
             </div>
             <div className="flex">
-              <span className="w-36 text-slate-500 font-medium">Ships From</span>
-              <span>{(product as any).shipsFrom || 'Bangkok, Thailand'}</span>
+              <span className="w-36 text-slate-500 font-medium">จัดส่งจาก</span>
+              <span>{product.shipsFrom || 'ไม่ระบุ'}</span>
             </div>
           </div>
 
           <div className="bg-slate-50 p-3 mb-4 rounded-sm">
-            <h2 className="text-lg font-bold text-slate-800">Product Description</h2>
+            <h2 className="text-lg font-bold text-slate-800">คำอธิบายสินค้า</h2>
           </div>
           <div className="text-sm text-slate-700 leading-relaxed max-w-3xl space-y-4">
               <p>
-                {product.description || 'No description available for this product.'}
+                {product.description || 'ยังไม่มีรายละเอียดเพิ่มเติมสำหรับสินค้านี้'}
               </p>
           </div>
         </div>

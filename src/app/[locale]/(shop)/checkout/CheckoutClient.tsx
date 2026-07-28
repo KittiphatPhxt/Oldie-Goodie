@@ -3,9 +3,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
-import { Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage, Ticket, XCircle, Plus, X } from 'lucide-react';
+import { ArrowLeft, Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage, Ticket, XCircle, Plus, X, AlertTriangle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { createOrder } from '@/app/actions/checkout';
+import { createOrder, verifyPaymentSlip } from '@/app/actions/checkout';
 import { uploadSlipImage } from '@/app/actions/upload';
 import { validateCoupon } from '@/app/actions/coupons';
 import { addAddress } from '@/app/actions/address';
@@ -14,11 +14,6 @@ import type { Address } from '@prisma/client';
 import { toast } from 'sonner';
 
 const PROMPTPAY_NUMBER = process.env.NEXT_PUBLIC_PROMPTPAY_NUMBER || '0640297030';
-const BANK_ACCOUNT = {
-  bankName: process.env.NEXT_PUBLIC_BANK_NAME || 'ธนาคารกสิกรไทย (Kasikorn Bank)',
-  accountName: process.env.NEXT_PUBLIC_BANK_ACCOUNT_NAME || 'บริษัท โอลดี้ กู๊ดดี้ จำกัด',
-  accountNumber: process.env.NEXT_PUBLIC_BANK_ACCOUNT_NUMBER || '221-8-88442-6',
-};
 
 interface CartItem {
   id: string;
@@ -58,11 +53,16 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
   const [isAddingAddress, setIsAddingAddress] = useState(false);
 
   // Payment Data
-  const [paymentMethod, setPaymentMethod] = useState<'BANK_TRANSFER' | 'PROMPTPAY' | null>(null);
+  const paymentMethod = 'PROMPTPAY' as const;
   const [slipFile, setSlipFile] = useState<File | null>(null);
   const [slipPreview, setSlipPreview] = useState<string | null>(null);
   const [showSlipSuccessPopup, setShowSlipSuccessPopup] = useState(false);
   const [successOrderId, setSuccessOrderId] = useState<string | null>(null);
+  const [verificationSummary, setVerificationSummary] = useState('');
+  const [verificationId, setVerificationId] = useState<string | null>(null);
+  const [verifiedSlipUrl, setVerifiedSlipUrl] = useState<string | null>(null);
+  const [checkingSlip, setCheckingSlip] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [popupAmount, setPopupAmount] = useState(0);
   const [showQr, setShowQr] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
@@ -92,10 +92,13 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
     setCouponLoading(true);
     setCouponError(null);
     try {
-      const res = await validateCoupon(couponInput.trim().toUpperCase(), subtotal);
-      if (res.success && res.coupon) {
+      const res = await validateCoupon(couponInput.trim().toUpperCase());
+      if (res.success && 'coupon' in res) {
         setAppliedCoupon(res.coupon);
         setCouponInput('');
+        setVerificationId(null);
+        setVerifiedSlipUrl(null);
+        setVerificationSummary('');
       } else {
         setCouponError(res.error || 'โค้ดส่วนลดไม่ถูกต้อง');
         setAppliedCoupon(null);
@@ -129,17 +132,15 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
     setTimeLeft(300); // 5 minutes
   };
 
-  const handlePaymentMethodChange = (method: 'BANK_TRANSFER' | 'PROMPTPAY') => {
-    setPaymentMethod(method);
-    setShowQr(false);
-    setTimeLeft(0);
-  };
-
   const handleSlipChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setSlipFile(file);
       setSlipPreview(URL.createObjectURL(file));
+      setPaymentError(null);
+      setVerificationId(null);
+      setVerifiedSlipUrl(null);
+      setVerificationSummary('');
     }
   };
 
@@ -149,7 +150,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
     try {
       const res = await addAddress(newAddress);
       if (res.success && res.address) {
-        toast.success('Address added');
+        toast.success('เพิ่มที่อยู่จัดส่งเรียบร้อยแล้ว');
         setAddresses(prev => [res.address, ...prev]);
         setSelectedAddressId(res.address.id);
         setIsAddModalOpen(false);
@@ -164,10 +165,10 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
           isDefault: false,
         });
       } else {
-        toast.error(res.error || 'Failed to add address');
+        toast.error(res.error || 'ไม่สามารถเพิ่มที่อยู่จัดส่งได้');
       }
     } catch {
-      toast.error('An error occurred');
+      toast.error('เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
     } finally {
       setIsAddingAddress(false);
     }
@@ -176,55 +177,101 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
   const handleNextToPayment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedAddressId) {
-      alert('Please select a shipping address');
+      alert('กรุณาเลือกที่อยู่จัดส่ง');
       return;
     }
     setStep(2);
+    window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  };
+
+  const handleBackToAddress = () => {
+    setStep(1);
+    window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  };
+
+  const handleVerifySlip = async () => {
+    if (!slipFile) {
+      setPaymentError('กรุณาแนบหลักฐานการชำระเงินก่อนยืนยันคำสั่งซื้อ');
+      return;
+    }
+
+    setCheckingSlip(true);
+    setPaymentError(null);
+    try {
+      let slipUrl = verifiedSlipUrl;
+      if (!slipUrl) {
+        const formData = new FormData();
+        formData.append('image', slipFile);
+        const uploadRes = await uploadSlipImage(formData);
+        if (!uploadRes.success) throw new Error(uploadRes.error);
+        slipUrl = uploadRes.url as string;
+        setVerifiedSlipUrl(slipUrl);
+      }
+
+      const res = await verifyPaymentSlip({
+        slipUrl,
+        couponCode: appliedCoupon?.code,
+      });
+
+      if (res.success && res.verificationId && res.message) {
+        setVerificationId(res.verificationId);
+        setVerificationSummary(res.message);
+        toast.success('หลักฐานการชำระเงินผ่านการตรวจสอบเบื้องต้นแล้ว');
+      } else {
+        throw new Error(res.error);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error
+        ? err.message
+        : 'ไม่สามารถตรวจสอบหลักฐานการชำระเงินได้ กรุณาลองใหม่อีกครั้ง';
+      setVerificationId(null);
+      setVerificationSummary('');
+      setPaymentError(message);
+      toast.error('หลักฐานการชำระเงินยังไม่ผ่านการตรวจสอบ');
+      window.requestAnimationFrame(() => {
+        document.getElementById('payment-verification-error')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      });
+    } finally {
+      setCheckingSlip(false);
+    }
   };
 
   const handleSubmitOrder = async () => {
-    if (!paymentMethod) {
-      alert('กรุณาเลือกช่องทางการชำระเงิน (Please select payment method)');
-      return;
-    }
-    if (!slipFile) {
-      alert('กรุณาแนบสลิปโอนเงิน (Please upload payment slip)');
+    if (!verificationId) {
+      setPaymentError('กรุณากดยืนยันสลิปและรอให้ระบบตรวจสอบผ่านก่อนยืนยันคำสั่งซื้อ');
       return;
     }
     if (!selectedAddressId) {
-      alert('Please select a shipping address');
+      alert('กรุณาเลือกที่อยู่จัดส่ง');
       return;
     }
 
     setLoading(true);
+    setPaymentError(null);
     try {
       setPopupAmount(finalTotal);
-      // 1. Upload Slip Image
-      const formData = new FormData();
-      formData.append('image', slipFile);
-      
-      const uploadRes = await uploadSlipImage(formData);
-      if (!uploadRes.success) throw new Error(uploadRes.error);
-      
-      const slipUrl = uploadRes.url as string;
-
-      // 2. Create Order
       const res = await createOrder({
         addressId: selectedAddressId,
-        paymentMethod,
-        slipUrl,
+        verificationId,
         couponCode: appliedCoupon?.code,
       });
 
       if (res.success) {
         setSuccessOrderId(res.orderId || null);
+        setVerificationSummary(res.aiVerificationMessage || 'หลักฐานการชำระเงินผ่านการตรวจสอบเบื้องต้นแล้ว');
         setShowSlipSuccessPopup(true);
       } else {
         throw new Error(res.error);
       }
-
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Error processing order');
+      const message = err instanceof Error
+        ? err.message
+        : 'ไม่สามารถยืนยันคำสั่งซื้อได้ กรุณาลองใหม่อีกครั้ง';
+      setPaymentError(message);
+      toast.error('ไม่สามารถยืนยันคำสั่งซื้อได้');
     } finally {
       setLoading(false);
     }
@@ -233,9 +280,9 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
   if (cartItems.length === 0 && !successOrderId) {
     return (
       <div className="text-center py-24">
-        <h2 className="text-2xl font-bold mb-4">Your cart is empty</h2>
+        <h2 className="text-2xl font-bold mb-4">ตะกร้าสินค้าของท่านว่างอยู่</h2>
         <button onClick={() => router.push('/')} className="text-brand-blue-500 hover:underline">
-          Continue Shopping
+          เลือกซื้อสินค้าต่อ
         </button>
       </div>
     );
@@ -251,12 +298,12 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
         <div className="flex items-center gap-4 text-sm font-medium">
           <div className={`flex items-center gap-2 ${step === 1 ? 'text-brand-blue-600' : 'text-slate-400'}`}>
             <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${step === 1 ? 'bg-brand-blue-100' : 'bg-slate-100'}`}>1</span>
-            Shipping Address
+            ที่อยู่จัดส่ง
           </div>
           <ChevronRight className="w-4 h-4 text-slate-300" />
           <div className={`flex items-center gap-2 ${step === 2 ? 'text-brand-blue-600' : 'text-slate-400'}`}>
             <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${step === 2 ? 'bg-brand-blue-100' : 'bg-slate-100'}`}>2</span>
-            Payment
+            การชำระเงิน
           </div>
         </div>
 
@@ -266,14 +313,14 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-brand-blue-500" />
-                Shipping Information
+                ข้อมูลการจัดส่ง
               </h3>
               {addresses.length > 0 && (
                 <button 
                   onClick={() => setIsAddModalOpen(true)}
                   className="text-sm font-medium text-brand-blue-600 hover:text-brand-blue-700 flex items-center gap-1 bg-brand-blue-50 px-3 py-1.5 rounded-lg transition-colors"
                 >
-                  <Plus className="w-4 h-4" /> Add Address
+                  <Plus className="w-4 h-4" /> เพิ่มที่อยู่
                 </button>
               )}
             </div>
@@ -281,12 +328,12 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
             {addresses.length === 0 ? (
               <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-300">
                 <MapPin className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                <p className="text-slate-500 mb-4 font-medium">You don&apos;t have any saved addresses yet.</p>
+                <p className="text-slate-500 mb-4 font-medium">ท่านยังไม่มีที่อยู่จัดส่งที่บันทึกไว้</p>
                 <button 
                   onClick={() => setIsAddModalOpen(true)}
                   className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium px-6 py-2.5 rounded-xl shadow-sm transition-colors"
                 >
-                  + Add New Address
+                  + เพิ่มที่อยู่ใหม่
                 </button>
               </div>
             ) : (
@@ -312,7 +359,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                       <div className="pr-8">
                         <div className="font-bold text-slate-800 flex items-center gap-2">
                           {address.recipientName}
-                          {address.isDefault && <span className="bg-slate-200 text-slate-600 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded">Default</span>}
+                          {address.isDefault && <span className="bg-slate-200 text-slate-600 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded">ค่าเริ่มต้น</span>}
                         </div>
                         <p className="text-sm text-slate-600 font-mono mt-1">{address.phone}</p>
                         <p className="text-xs text-slate-500 mt-2 leading-relaxed">
@@ -332,36 +379,32 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
 
         {/* Step 2: Payment */}
         {step === 2 && (
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-6">
-            <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-brand-blue-500" />
-              Payment Method
-            </h3>
+          <div className="space-y-5 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <h3 className="flex items-center gap-2 text-lg font-bold text-slate-800">
+                <CreditCard className="h-5 w-5 text-brand-blue-500" />
+                วิธีการชำระเงิน
+              </h3>
+              <button
+                type="button"
+                onClick={handleBackToAddress}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-100 focus:outline-none focus:ring-4 focus:ring-sky-500/15"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                กลับไปเลือกที่อยู่
+              </button>
+            </div>
 
-            {/* Payment Selection Tabs */}
-            <div className="flex gap-4">
-              <button 
-                onClick={() => handlePaymentMethodChange('PROMPTPAY')}
-                className={`flex-1 p-4 rounded-xl border-2 transition ${paymentMethod === 'PROMPTPAY' ? 'border-brand-blue-500 bg-brand-blue-50' : 'border-slate-100 hover:border-slate-200'}`}
-              >
-                <div className="font-bold text-slate-800">PromptPay QR</div>
-                <div className="text-xs text-slate-500">Scan to pay instantly</div>
-              </button>
-              <button 
-                onClick={() => handlePaymentMethodChange('BANK_TRANSFER')}
-                className={`flex-1 p-4 rounded-xl border-2 transition ${paymentMethod === 'BANK_TRANSFER' ? 'border-brand-blue-500 bg-brand-blue-50' : 'border-slate-100 hover:border-slate-200'}`}
-              >
-                <div className="font-bold text-slate-800">Bank Transfer</div>
-                <div className="text-xs text-slate-500">Manual transfer via banking app</div>
-              </button>
+            <div className="rounded-xl border border-sky-200 bg-sky-50 p-4">
+              <div className="font-bold text-slate-800">ชำระเงินด้วยพร้อมเพย์คิวอาร์</div>
+              <div className="mt-1 text-sm text-slate-600">สแกนคิวอาร์โค้ดตามยอดคำสั่งซื้อ แล้วแนบสลิปเพื่อให้ระบบช่วยตรวจสอบ</div>
             </div>
 
             {/* Payment Details */}
             {paymentMethod && (
               <>
                 <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 flex flex-col items-center text-center space-y-4">
-                  {paymentMethod === 'PROMPTPAY' ? (
-                    <>
+                  <>
                       {!isQrActive ? (
                         <div className="p-8 text-center w-full">
                           <p className="text-slate-600 mb-6 text-sm font-medium">
@@ -373,7 +416,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                             onClick={handleGenerateQr}
                             className="bg-[#113566] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#1a4a8c] transition shadow-md"
                           >
-                            Generate QR Code
+                            สร้างคิวอาร์โค้ดชำระเงิน
                           </button>
                         </div>
                       ) : (
@@ -387,7 +430,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                             <div className="bg-[#113e68] w-[250px] h-[60px] flex justify-center items-center overflow-hidden">
                               <Image 
                                 src="/images/icons/thaiqrcode.png" 
-                                alt="Thai QR Payment" 
+                                alt="คิวอาร์โค้ดสำหรับชำระเงิน"
                                 width={250} 
                                 height={60} 
                                 className="h-full w-full object-contain" 
@@ -397,7 +440,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                             <div className="mt-3 mb-4 h-[62px] w-[180px] bg-white flex justify-center items-center overflow-hidden">
                               <Image 
                                 src="/images/icons/PromptPay-logo.png" 
-                                alt="PromptPay Logo" 
+                                alt="ตราสัญลักษณ์พร้อมเพย์"
                                 width={180} 
                                 height={62} 
                                 className="h-full w-full object-contain scale-[1.45]"
@@ -414,7 +457,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                                   fgColor="#000000"
                                 />
                               ) : (
-                                <div className="w-[220px] h-[220px] flex items-center justify-center bg-slate-100 animate-pulse">Loading...</div>
+                                <div className="w-[220px] h-[220px] flex items-center justify-center bg-slate-100 animate-pulse">กำลังโหลด...</div>
                               )}
                             </div>
                           </div>
@@ -425,88 +468,101 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                           </div>
                         </div>
                       )}
-                    </>
-                  ) : (
-                    <div className="bg-white p-8 rounded-2xl shadow-sm border border-emerald-100 w-full max-w-sm flex flex-col items-center">
-                      <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mb-4 p-3 shadow-sm border border-emerald-100">
-                        <Image 
-                          src="/images/icons/Kbanklogo.png" 
-                          alt="Kasikorn Bank Logo" 
-                          width={60} 
-                          height={60} 
-                          className="object-contain"
-                        />
-                      </div>
-                      <div className="text-center w-full">
-                        <p className="font-bold text-lg text-slate-800 mb-4">{BANK_ACCOUNT.bankName}</p>
-                        
-                        <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 mb-4">
-                          <p className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Account Number</p>
-                          <p className="text-2xl font-mono tracking-widest text-emerald-600 font-bold">{BANK_ACCOUNT.accountNumber}</p>
-                        </div>
-                        
-                        <div className="flex justify-between items-center text-sm mb-4 px-2">
-                          <span className="text-slate-500">Account Name:</span>
-                          <span className="font-bold text-slate-800">{BANK_ACCOUNT.accountName}</span>
-                        </div>
-                        
-                        <div className="border-t border-slate-100 pt-4 mt-2">
-                          <p className="text-sm text-slate-500 mb-1">Amount to pay</p>
-                          <p className="font-bold text-2xl text-slate-800">฿{finalTotal.toLocaleString()}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  </>
                 </div>
 
                 {/* Upload Slip */}
-                <div className="pt-6 border-t border-slate-100">
+                <div className="border-t border-slate-100 pt-5">
                   <div className="flex items-center justify-between mb-3">
-                    <label className="font-bold text-slate-800 text-base">แนบสลิปโอนเงิน (Upload Slip) <span className="text-red-500">*</span></label>
+                    <label className="font-bold text-slate-800 text-base">แนบหลักฐานการโอนเงิน <span className="text-red-500">*</span></label>
                   </div>
                   
-                  <div className="relative group">
-                    <input type="file" accept="image/*" onChange={handleSlipChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                  <div className="group relative">
+                    <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handleSlipChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
                     
-                    <div className={`w-full rounded-2xl border-2 border-dashed transition-all duration-200 flex flex-col items-center justify-center overflow-hidden
-                      ${slipPreview ? 'border-brand-blue-400 bg-brand-blue-50/50 p-2' : 'border-slate-200 bg-slate-50 hover:bg-brand-blue-50/30 hover:border-brand-blue-300 p-8'}
+                    <div className={`flex min-h-28 w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition-all duration-200
+                      ${slipPreview ? 'border-brand-blue-300 bg-brand-blue-50/50 p-2' : 'border-slate-200 bg-slate-50 p-4 hover:border-brand-blue-300 hover:bg-brand-blue-50/30'}
                     `}>
                       
                       {slipFile ? (
-                        <div className="relative w-full rounded-xl bg-white shadow-sm flex items-center justify-center py-4 px-6 group-hover:shadow-md transition-all">
-                          <div className="flex flex-col items-center justify-center text-brand-blue-700">
-                            <FileImage className="w-10 h-10 mb-2 text-brand-blue-500" />
-                            <span className="font-bold text-sm text-center line-clamp-1">{slipFile.name}</span>
-                            <span className="text-xs text-brand-blue-500 mt-1 underline">คลิกเพื่อเปลี่ยนไฟล์</span>
+                        <div className="relative flex w-full items-center gap-3 rounded-lg bg-white px-4 py-3 shadow-sm transition-all group-hover:shadow-md">
+                          <div className="rounded-lg bg-sky-50 p-2 text-brand-blue-600">
+                            <FileImage className="h-6 w-6" />
+                          </div>
+                          <div className="min-w-0 text-left">
+                            <span className="block truncate text-sm font-bold text-slate-800">{slipFile.name}</span>
+                            <span className="mt-0.5 block text-xs text-brand-blue-600 underline">แตะเพื่อเปลี่ยนไฟล์</span>
                           </div>
                         </div>
                       ) : (
-                        <div className="flex flex-col items-center text-slate-500 pointer-events-none">
-                          <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4 text-brand-blue-500 group-hover:scale-110 group-hover:text-brand-blue-600 transition-transform">
-                            <UploadCloud className="w-8 h-8" />
+                        <div className="pointer-events-none flex flex-col items-center text-slate-500">
+                          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-blue-500 shadow-sm transition-transform group-hover:scale-105 group-hover:text-brand-blue-600">
+                            <UploadCloud className="h-5 w-5" />
                           </div>
-                          <span className="text-base font-bold text-slate-700 mb-1 group-hover:text-brand-blue-700 transition-colors">แตะที่นี่เพื่ออัปโหลดสลิป</span>
-                          <span className="text-sm font-medium">รองรับ JPG, PNG (Max 4MB)</span>
+                          <span className="text-sm font-bold text-slate-700 transition-colors group-hover:text-brand-blue-700">แตะเพื่อเลือกไฟล์สลิป</span>
+                          <span className="mt-1 text-center text-xs font-medium">JPG, PNG หรือ WEBP ไม่เกิน 4 เมกะไบต์</span>
                         </div>
                       )}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleVerifySlip}
+                    disabled={!slipFile || checkingSlip || Boolean(verificationId)}
+                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-600 bg-sky-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {checkingSlip ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : verificationId ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : (
+                      <FileImage className="h-4 w-4" />
+                    )}
+                    {checkingSlip
+                      ? 'กำลังตรวจสอบหลักฐานการชำระเงิน...'
+                      : verificationId
+                        ? 'หลักฐานผ่านการตรวจสอบแล้ว'
+                        : 'ยืนยันสลิปและตรวจสอบ'}
+                  </button>
                 </div>
+                {verificationId && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-left" role="status">
+                    <div className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                      <div>
+                        <p className="text-sm font-bold text-emerald-800">ตรวจสอบหลักฐานเรียบร้อยแล้ว</p>
+                        <p className="mt-1 text-xs leading-relaxed text-emerald-700">{verificationSummary}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {paymentError && (
+                  <div
+                    id="payment-verification-error"
+                    role="alert"
+                    aria-live="assertive"
+                    className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left shadow-sm"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 rounded-full bg-rose-100 p-2 text-rose-600">
+                        <AlertTriangle className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-rose-800">ไม่สามารถยืนยันการชำระเงินได้</p>
+                        <p className="mt-1 text-sm leading-relaxed text-rose-700">{paymentError}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </>
             )}
-
-            <div className="pt-6">
-              <button type="button" onClick={() => setStep(1)} className="px-6 py-3 font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition flex items-center gap-2">
-                Back to Shipping
-              </button>
-            </div>
           </div>
         )}
       </div>
 
       {/* Right Column: Order Summary */}
       <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 h-fit sticky top-24">
-        <h3 className="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-4">Order Summary</h3>
+        <h3 className="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-4">สรุปรายการสั่งซื้อ</h3>
         
         <div className="space-y-4 mb-6 max-h-[40vh] overflow-y-auto pr-2">
           {cartItems.map(item => (
@@ -517,9 +573,9 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
               <div className="flex-1 text-sm">
                 <p className="font-semibold text-slate-800 line-clamp-2">{item.product.name}</p>
                 <div className="text-slate-500 text-xs mt-1">
-                  Qty: {item.quantity} 
-                  {item.size && ` | Size: ${item.size}`}
-                  {item.color && ` | Color: ${item.color}`}
+                  จำนวน: {item.quantity}
+                  {item.size && ` | ขนาด: ${item.size}`}
+                  {item.color && ` | สี: ${item.color}`}
                 </div>
               </div>
               <div className="font-bold text-slate-800">
@@ -535,7 +591,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
               <label className="block text-xs font-semibold text-slate-700 uppercase mb-2 flex items-center gap-1.5">
                 <Ticket className="w-4 h-4 text-brand-blue-600" />
-                โค้ดส่วนลด (Coupon & Voucher)
+                โค้ดส่วนลด
               </label>
               {!appliedCoupon ? (
                 <form onSubmit={handleApplyCoupon} className="flex gap-2">
@@ -568,9 +624,14 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                   </div>
                   <button
                     type="button"
-                    onClick={() => setAppliedCoupon(null)}
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setVerificationId(null);
+                      setVerifiedSlipUrl(null);
+                      setVerificationSummary('');
+                    }}
                     className="text-emerald-600 hover:text-emerald-800 p-1"
-                    title="Remove Coupon"
+                    title="นำคูปองออก"
                   >
                     <XCircle className="w-4 h-4" />
                   </button>
@@ -581,25 +642,25 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
           )}
 
           <div className="flex justify-between text-sm text-slate-600">
-            <span>Subtotal (ราคาสินค้า)</span>
+            <span>ยอดรวมสินค้า</span>
             <span>฿{subtotal.toLocaleString('th-TH')}</span>
           </div>
           <div className="flex justify-between text-sm text-slate-600">
-            <span>Shipping (ค่าจัดส่ง)</span>
+            <span>ค่าจัดส่ง</span>
             {shippingFee === 0 ? (
-              <span className="text-emerald-600 font-bold">ฟรี (Free)</span>
+              <span className="text-emerald-600 font-bold">ฟรี</span>
             ) : (
               <span>฿{shippingFee.toLocaleString('th-TH')}</span>
             )}
           </div>
           {discountAmount > 0 && (
             <div className="flex justify-between text-sm text-emerald-600 font-medium">
-              <span>Discount (ส่วนลด)</span>
+              <span>ส่วนลด</span>
               <span>-฿{discountAmount.toLocaleString('th-TH')}</span>
             </div>
           )}
           <div className="flex justify-between font-bold text-xl pt-3 border-t border-slate-100 text-slate-800">
-            <span>Total (ยอดสุทธิ)</span>
+            <span>ยอดรวมสุทธิ</span>
             <span className="text-brand-blue-600">฿{finalTotal.toLocaleString('th-TH')}</span>
           </div>
 
@@ -611,7 +672,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                 disabled={!selectedAddressId}
                 className="w-full bg-brand-blue-600 text-white py-4 rounded-xl font-bold hover:bg-brand-blue-700 transition disabled:opacity-50 text-lg shadow-md hover:shadow-lg focus:ring-4 focus:ring-brand-blue-500/20"
               >
-                Continue to Payment
+                ดำเนินการชำระเงิน
               </button>
             </div>
           )}
@@ -620,15 +681,19 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
             <div className="pt-4 mt-2">
               <button 
                 onClick={handleSubmitOrder}
-                disabled={loading || !slipFile}
+                disabled={loading || !verificationId || checkingSlip}
                 className="w-full bg-brand-blue-600 text-white py-4 rounded-xl font-bold hover:bg-brand-blue-700 transition disabled:opacity-50 flex justify-center items-center gap-2 shadow-md hover:shadow-lg focus:ring-4 focus:ring-brand-blue-500/20 text-lg"
               >
                 {loading && <Loader2 className="w-5 h-5 animate-spin" />}
-                {loading ? 'Processing...' : 'Place Order'}
+                {loading
+                  ? 'กำลังยืนยันคำสั่งซื้อ...'
+                  : verificationId
+                    ? 'ยืนยันคำสั่งซื้อ'
+                    : 'กรุณาตรวจสอบสลิปก่อน'}
               </button>
-              {!slipFile && (
-                <p className="text-center text-xs text-rose-500 mt-3 font-medium">
-                  * กรุณาแนบสลิปโอนเงินเพื่อยืนยันคำสั่งซื้อ
+              {!verificationId && (
+                <p className="mt-3 text-center text-xs font-medium text-slate-500">
+                  กรุณาแนบสลิปและกดปุ่ม “ยืนยันสลิปและตรวจสอบ”
                 </p>
               )}
             </div>
@@ -649,7 +714,9 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
               <p className="text-3xl font-extrabold text-brand-blue-600">฿{popupAmount.toLocaleString()}</p>
             </div>
             <p className="text-sm text-slate-500 mb-6 px-2 leading-relaxed">
-              คำสั่งซื้อของคุณได้รับการยืนยันเรียบร้อยแล้ว<br/>เรากำลังดำเนินการตรวจสอบการชำระเงิน
+              คำสั่งซื้อของท่านได้รับการบันทึกเรียบร้อยแล้ว
+              <span className="mt-2 block">{verificationSummary}</span>
+              <span className="mt-2 block text-xs text-slate-400">ผลจากระบบอัตโนมัติเป็นข้อมูลช่วยตรวจสอบ และจะได้รับการยืนยันขั้นสุดท้ายโดยผู้ดูแล</span>
             </p>
             <button 
               onClick={() => {
@@ -660,7 +727,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
               }}
               className="w-full py-3.5 bg-brand-blue-600 text-white rounded-xl font-bold hover:bg-brand-blue-700 hover:shadow-lg transition-all focus:ring-4 focus:ring-brand-blue-500/20"
             >
-              ตกลง (OK)
+              ตกลง
             </button>
           </div>
         </div>
@@ -671,7 +738,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
         <div className="fixed inset-0 bg-slate-900/40 z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-bold text-lg text-slate-900">Add New Address</h3>
+              <h3 className="font-bold text-lg text-slate-900">เพิ่มที่อยู่ใหม่</h3>
               <button 
                 onClick={() => setIsAddModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
@@ -683,38 +750,38 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
             <form onSubmit={handleAddAddress} className="p-6 overflow-y-auto space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Full Name *</label>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">ชื่อ-นามสกุล *</label>
                   <input required type="text" value={newAddress.recipientName} onChange={e => setNewAddress({...newAddress, recipientName: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Phone Number *</label>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">หมายเลขโทรศัพท์ *</label>
                   <input required type="tel" value={newAddress.phone} onChange={e => setNewAddress({...newAddress, phone: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Address (House No., Street, Soi) *</label>
+                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">ที่อยู่ (เลขที่ บ้าน ถนน ซอย) *</label>
                 <textarea required rows={2} value={newAddress.fullAddress} onChange={e => setNewAddress({...newAddress, fullAddress: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm"></textarea>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Sub-district / แขวง *</label>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">ตำบล / แขวง *</label>
                   <input required type="text" value={newAddress.subDistrict} onChange={e => setNewAddress({...newAddress, subDistrict: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">District / เขต *</label>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">อำเภอ / เขต *</label>
                   <input required type="text" value={newAddress.district} onChange={e => setNewAddress({...newAddress, district: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Province / จังหวัด *</label>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">จังหวัด *</label>
                   <input required type="text" value={newAddress.province} onChange={e => setNewAddress({...newAddress, province: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Postal Code *</label>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">รหัสไปรษณีย์ *</label>
                   <input required type="text" value={newAddress.postalCode} onChange={e => setNewAddress({...newAddress, postalCode: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-blue-500 text-sm" />
                 </div>
               </div>
@@ -728,7 +795,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                       onChange={e => setNewAddress({...newAddress, isDefault: e.target.checked})}
                       className="w-4 h-4 text-brand-blue-600 rounded border-slate-300 focus:ring-brand-blue-500"
                     />
-                    <span className="text-sm font-semibold text-slate-700">Set as default shipping address</span>
+                    <span className="text-sm font-semibold text-slate-700">ตั้งเป็นที่อยู่จัดส่งเริ่มต้น</span>
                   </label>
                 </div>
               )}
@@ -739,7 +806,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2 font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
                 >
-                  Cancel
+                  ยกเลิก
                 </button>
                 <button 
                   type="submit" 
@@ -747,7 +814,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                   className="px-6 py-2 bg-brand-blue-600 text-white font-bold rounded-lg hover:bg-brand-blue-700 transition-colors flex items-center gap-2 disabled:opacity-50"
                 >
                   {isAddingAddress && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Save Address
+                  บันทึกที่อยู่
                 </button>
               </div>
             </form>

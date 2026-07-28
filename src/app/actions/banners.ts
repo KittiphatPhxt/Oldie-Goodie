@@ -8,7 +8,7 @@ async function checkAdmin() {
   const session = await auth();
   const role = (session?.user as { role?: string })?.role;
   if (!session?.user || !['ADMIN', 'MANAGER', 'STAFF'].includes(role || '')) {
-    throw new Error('Unauthorized');
+    throw new Error('ท่านไม่มีสิทธิ์ดำเนินการ');
   }
 }
 
@@ -20,7 +20,7 @@ export async function getBanners() {
     });
     return { success: true, banners };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch banners';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถเรียกดูแบนเนอร์ได้';
     return { success: false, error: message };
   }
 }
@@ -33,7 +33,7 @@ export async function getActiveBanner() {
     });
     return { success: true, banner };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch active banner';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถเรียกดูแบนเนอร์ที่เปิดใช้งานได้';
     return { success: false, error: message };
   }
 }
@@ -76,7 +76,7 @@ export async function createBanner(data: {
     revalidatePath('/admin/banners');
     return { success: true, banner };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to create banner';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถสร้างแบนเนอร์ได้';
     return { success: false, error: message };
   }
 }
@@ -118,7 +118,7 @@ export async function updateBanner(
     revalidatePath('/admin/banners');
     return { success: true, banner };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to update banner';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถแก้ไขแบนเนอร์ได้';
     return { success: false, error: message };
   }
 }
@@ -133,7 +133,7 @@ export async function deleteBanner(id: string) {
     revalidatePath('/admin/banners');
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to delete banner';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถลบแบนเนอร์ได้';
     return { success: false, error: message };
   }
 }
@@ -155,7 +155,7 @@ export async function toggleBannerActive(id: string, isActive: boolean) {
     revalidatePath('/admin/banners');
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to toggle banner status';
+    const message = error instanceof Error ? error.message : 'ไม่สามารถเปลี่ยนสถานะแบนเนอร์ได้';
     return { success: false, error: message };
   }
 }

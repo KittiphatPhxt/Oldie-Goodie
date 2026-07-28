@@ -32,12 +32,12 @@ interface Order {
 }
 
 const STATUS_TABS = [
-  { value: 'ALL', label: 'ทั้งหมด (All)' },
-  { value: 'PENDING', label: 'รอตรวจสอบ (Pending)' },
-  { value: 'PROCESSING', label: 'กำลังเตรียมของ (Processing)' },
-  { value: 'SHIPPED', label: 'จัดส่งแล้ว (Shipped)' },
-  { value: 'DELIVERED', label: 'สำเร็จแล้ว (Delivered)' },
-  { value: 'CANCELLED', label: 'ยกเลิกแล้ว (Cancelled)' },
+  { value: 'ALL', label: 'ทั้งหมด' },
+  { value: 'PENDING', label: 'รอตรวจสอบ' },
+  { value: 'PROCESSING', label: 'กำลังเตรียมจัดส่ง' },
+  { value: 'SHIPPED', label: 'จัดส่งแล้ว' },
+  { value: 'DELIVERED', label: 'จัดส่งสำเร็จ' },
+  { value: 'CANCELLED', label: 'ยกเลิกแล้ว' },
 ];
 
 export default function OrdersClient({ initialOrders }: { initialOrders: Order[] }) {
@@ -61,7 +61,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
       case 'PROCESSING':
         return <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200"><Package className="w-3.5 h-3.5" /> กำลังเตรียมจัดส่ง</span>;
       case 'SHIPPED':
-        return <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200"><Truck className="w-3.5 h-3.5" /> จัดส่งแล้ว (กำลังขนส่ง)</span>;
+        return <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200"><Truck className="w-3.5 h-3.5" /> จัดส่งแล้ว อยู่ระหว่างขนส่ง</span>;
       case 'DELIVERED':
         return <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><CheckCircle className="w-3.5 h-3.5" /> ส่งมอบสำเร็จแล้ว</span>;
       case 'CANCELLED':
@@ -143,7 +143,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
               <div className="bg-slate-50/80 px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div>
-                    <span className="text-xs text-slate-400 font-medium block">รหัสคำสั่งซื้อ (Order ID)</span>
+                    <span className="text-xs text-slate-400 font-medium block">รหัสคำสั่งซื้อ</span>
                     <span className="font-mono font-bold text-sm text-slate-800">#{order.id.slice(-8).toUpperCase()}</span>
                   </div>
                   <div className="h-8 w-px bg-slate-200 hidden sm:block"></div>
@@ -244,12 +244,12 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
                 <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
                   <span>ช่องทางชำระเงิน:</span>
                   <span className="font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
-                    {order.payment?.provider === 'PROMPTPAY' ? '📲 สแกน PromptPay QR' : '🏦 โอนเงินผ่านธนาคาร'}
+                    ชำระด้วยพร้อมเพย์คิวอาร์
                   </span>
                 </div>
                 <div className="flex items-center gap-6">
                   <div className="text-right">
-                    <span className="text-xs text-slate-400 block font-medium">ยอดชำระสุทธิ (Total)</span>
+                    <span className="text-xs text-slate-400 block font-medium">ยอดชำระสุทธิ</span>
                     <span className="text-lg md:text-xl font-black text-brand-blue-600">
                       ฿{order.totalAmount.toLocaleString()}
                     </span>

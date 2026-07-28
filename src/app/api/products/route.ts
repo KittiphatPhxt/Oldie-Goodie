@@ -1,118 +1,145 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
+import { getAuthenticatedUser, hasAdminAccess } from '@/lib/authorization';
 
-// GET /api/products - ดึงข้อมูลสินค้าทั้งหมด (รองรับ Search, Filter, Sort, Min/Max Price)
+const MAX_PAGE_SIZE = 48;
+
+function parseNonNegativeNumber(value: unknown) {
+  const number = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const search = searchParams.get('search');
+    const search = searchParams.get('search')?.trim();
     const category = searchParams.get('category');
-    const minPrice = searchParams.get('minPrice');
-    const maxPrice = searchParams.get('maxPrice');
+    const minPrice = parseNonNegativeNumber(searchParams.get('minPrice'));
+    const maxPrice = parseNonNegativeNumber(searchParams.get('maxPrice'));
     const sort = searchParams.get('sort') || 'newest';
+    const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
+    const pageSize = Math.min(
+      MAX_PAGE_SIZE,
+      Math.max(1, Number.parseInt(searchParams.get('pageSize') || '24', 10) || 24),
+    );
 
-    const where: any = {
-      stock: { gt: 0 }
-    };
+    if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+      return NextResponse.json(
+        { success: false, error: 'ช่วงราคาที่ระบุไม่ถูกต้อง' },
+        { status: 400 },
+      );
+    }
+
+    const where: Prisma.ProductWhereInput = { stock: { gt: 0 } };
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
         { description: { contains: search, mode: 'insensitive' } },
       ];
     }
-    if (category && category !== 'ALL') {
-      where.categoryId = category;
-    }
-    if (minPrice || maxPrice) {
-      where.price = {};
-      if (minPrice) where.price.gte = parseFloat(minPrice);
-      if (maxPrice) where.price.lte = parseFloat(maxPrice);
+    if (category && category !== 'ALL') where.categoryId = category;
+    if (minPrice !== null || maxPrice !== null) {
+      where.price = {
+        ...(minPrice !== null ? { gte: minPrice } : {}),
+        ...(maxPrice !== null ? { lte: maxPrice } : {}),
+      };
     }
 
-    let orderBy: any = { createdAt: 'desc' };
-    if (sort === 'price_asc') orderBy = { price: 'asc' };
-    if (sort === 'price_desc') orderBy = { price: 'desc' };
-    if (sort === 'popular') orderBy = { soldCount: 'desc' };
+    const orderBy: Prisma.ProductOrderByWithRelationInput =
+      sort === 'price_asc'
+        ? { price: 'asc' }
+        : sort === 'price_desc'
+          ? { price: 'desc' }
+          : sort === 'popular'
+            ? { soldCount: 'desc' }
+            : { createdAt: 'desc' };
 
-    const products = await prisma.product.findMany({
-      where,
-      orderBy,
-      include: {
-        category: true,
-      },
-    });
+    const [products, count] = await prisma.$transaction([
+      prisma.product.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: { category: true },
+      }),
+      prisma.product.count({ where }),
+    ]);
 
     return NextResponse.json({
       success: true,
-      count: products.length,
+      count,
+      page,
+      pageSize,
       data: products,
-    }, { status: 200 });
-  } catch (error: any) {
+    });
+  } catch (error: unknown) {
     console.error('API Error [GET /api/products]:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Failed to fetch products',
-      details: error.message,
-    }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'ไม่สามารถเรียกดูสินค้าได้ในขณะนี้' },
+      { status: 500 },
+    );
   }
 }
 
-// POST /api/products - สร้างสินค้าใหม่ (สำหรับ Admin หรือ External API)
 export async function POST(request: NextRequest) {
+  const currentUser = await getAuthenticatedUser();
+  if (!currentUser) {
+    return NextResponse.json(
+      { success: false, error: 'กรุณาเข้าสู่ระบบก่อนดำเนินการ' },
+      { status: 401 },
+    );
+  }
+  if (!hasAdminAccess(currentUser.role)) {
+    return NextResponse.json(
+      { success: false, error: 'ท่านไม่มีสิทธิ์เพิ่มสินค้า' },
+      { status: 403 },
+    );
+  }
+
   try {
     const body = await request.json();
-    const {
-      name,
-      description,
-      price,
-      originalPrice,
-      stock,
-      sizeStocks,
-      colors,
-      material,
-      shipsFrom,
-      imageUrl,
-      categoryId,
-      isAd,
-      discountBadge,
-    } = body;
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const price = parseNonNegativeNumber(body.price);
+    const originalPrice = body.originalPrice === null || body.originalPrice === ''
+      ? null
+      : parseNonNegativeNumber(body.originalPrice);
+    const stock = parseNonNegativeNumber(body.stock) ?? 0;
+    const categoryId = typeof body.categoryId === 'string' ? body.categoryId : '';
 
-    if (!name || !price || !categoryId) {
-      return NextResponse.json({
-        success: false,
-        error: 'Missing required fields: name, price, categoryId',
-      }, { status: 400 });
+    if (!name || price === null || !categoryId || !Number.isInteger(stock)) {
+      return NextResponse.json(
+        { success: false, error: 'กรุณาระบุชื่อ ราคา หมวดหมู่ และจำนวนสินค้าให้ถูกต้อง' },
+        { status: 400 },
+      );
     }
 
     const product = await prisma.product.create({
       data: {
         name,
-        description: description || null,
-        price: parseFloat(price),
-        originalPrice: originalPrice ? parseFloat(originalPrice) : null,
-        stock: parseInt(stock) || 0,
-        sizeStocks: sizeStocks || null,
-        colors: colors || 'Black, White, Blue',
-        material: material || '100% Cotton Premium',
-        shipsFrom: shipsFrom || 'Bangkok, Thailand',
-        imageUrl: imageUrl || null,
+        description: typeof body.description === 'string' ? body.description.trim() || null : null,
+        price,
+        originalPrice,
+        stock,
+        sizeStocks: typeof body.sizeStocks === 'string' ? body.sizeStocks : null,
+        colors: typeof body.colors === 'string' ? body.colors.trim() || null : null,
+        material: typeof body.material === 'string' ? body.material.trim() || null : null,
+        shipsFrom: typeof body.shipsFrom === 'string' ? body.shipsFrom.trim() || null : null,
+        imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl.trim() || null : null,
         categoryId,
-        isAd: isAd || false,
-        discountBadge: discountBadge || null,
+        isAd: body.isAd === true,
+        discountBadge: typeof body.discountBadge === 'string' ? body.discountBadge : null,
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      message: 'Product created successfully',
-      data: product,
-    }, { status: 201 });
-  } catch (error: any) {
+    return NextResponse.json(
+      { success: true, message: 'เพิ่มสินค้าเรียบร้อยแล้ว', data: product },
+      { status: 201 },
+    );
+  } catch (error: unknown) {
     console.error('API Error [POST /api/products]:', error);
-    return NextResponse.json({
-      success: false,
-      error: 'Failed to create product',
-      details: error.message,
-    }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'ไม่สามารถเพิ่มสินค้าได้ในขณะนี้' },
+      { status: 500 },
+    );
   }
 }

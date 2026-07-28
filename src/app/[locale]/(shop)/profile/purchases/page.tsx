@@ -27,5 +27,5 @@ export default async function PurchasesPage() {
     orderBy: { createdAt: 'desc' },
   });
 
-  return <PurchasesClient initialOrders={orders as any} />;
+  return <PurchasesClient initialOrders={orders} />;
 }

@@ -3,6 +3,9 @@ import { getTranslations } from 'next-intl/server';
 
 export default async function Footer() {
   const t = await getTranslations('Footer');
+  const storeEmail = process.env.NEXT_PUBLIC_STORE_EMAIL;
+  const storePhone = process.env.NEXT_PUBLIC_STORE_PHONE;
+  const storeAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS;
 
   return (
     <footer className="bg-brand-blue-50 dark:bg-slate-900 border-t border-brand-blue-100 dark:border-slate-800 pt-16 pb-8">
@@ -43,31 +46,10 @@ export default async function Footer() {
             <h3 className="font-bold text-slate-900 dark:text-white mb-5 text-base">{t('contact')}</h3>
             <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-400">
               <li><Link href="/contact-us" className="hover:text-brand-blue-600 font-medium transition-colors block mb-2">{t('contact_us')}</Link></li>
-              <li className="leading-relaxed">{t('address')}</li>
-              <li>{t('email')}</li>
-              <li>{t('phone')}</li>
+              {storeAddress && <li className="leading-relaxed">{storeAddress}</li>}
+              {storeEmail && <li><a href={`mailto:${storeEmail}`} className="hover:text-brand-blue-600">{storeEmail}</a></li>}
+              {storePhone && <li><a href={`tel:${storePhone}`} className="hover:text-brand-blue-600">{storePhone}</a></li>}
             </ul>
-          </div>
-        </div>
-
-        {/* Newsletter & Bottom */}
-        <div className="border-t border-slate-200 dark:border-slate-800 pt-8 pb-4 flex flex-col lg:flex-row justify-between items-center gap-6">
-          <div className="w-full lg:w-1/3">
-            <h3 className="font-bold text-slate-900 dark:text-white mb-2 text-sm">{t('stay_in_loop')}</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">{t('newsletter_desc')}</p>
-            <form className="flex gap-2">
-              <input 
-                type="email" 
-                placeholder={t('email_placeholder')}
-                className="flex-1 px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-blue-500 focus:ring-1 focus:ring-brand-blue-500"
-              />
-              <button 
-                type="button" 
-                className="px-5 py-2.5 bg-brand-blue-600 text-white text-sm font-bold rounded-xl hover:bg-brand-blue-700 transition-colors shadow-sm"
-              >
-                {t('subscribe')}
-              </button>
-            </form>
           </div>
         </div>
 

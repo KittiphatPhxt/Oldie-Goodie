@@ -10,6 +10,14 @@ export default auth((req) => {
     return;
   }
 
+  // Preserve existing shared links from the former English version, but always
+  // serve the Thai route.
+  if (req.nextUrl.pathname === '/en' || req.nextUrl.pathname.startsWith('/en/')) {
+    const thaiUrl = req.nextUrl.clone();
+    thaiUrl.pathname = req.nextUrl.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+    return NextResponse.redirect(thaiUrl);
+  }
+
   const protectedRoutes = ['/admin', '/profile', '/checkout'];
   const isProtected = protectedRoutes.some(route => req.nextUrl.pathname.includes(route));
 

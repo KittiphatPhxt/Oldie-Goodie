@@ -1,139 +1,109 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
+import { getAuthenticatedUser, hasAdminAccess } from '@/lib/authorization';
 
-// GET /api/orders - ดึงประวัติรายการออเดอร์ทั้งหมด (รองรับกรองตาม userId หรือสถานะ)
+const PAGE_SIZE = 25;
+const ALLOWED_STATUSES = new Set([
+  'PENDING',
+  'PROCESSING',
+  'SHIPPED',
+  'DELIVERED',
+  'CANCELLED',
+]);
+
 export async function GET(request: NextRequest) {
+  const currentUser = await getAuthenticatedUser();
+  if (!currentUser) {
+    return NextResponse.json(
+      { success: false, error: 'กรุณาเข้าสู่ระบบก่อนดูรายการคำสั่งซื้อ' },
+      { status: 401 },
+    );
+  }
+
   try {
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
-    const status = searchParams.get('status');
+    const requestedUserId = searchParams.get('userId');
+    const requestedStatus = searchParams.get('status');
+    const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
+    const isAdmin = hasAdminAccess(currentUser.role);
 
-    const where: Record<string, unknown> = {};
-    if (userId) where.userId = userId;
-    if (status && status !== 'ALL') where.status = status;
-
-    const orders = await prisma.order.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        orderItems: {
-          include: {
-            product: true,
-          },
-        },
-        payment: true,
-        address: true,
-        user: {
-          select: { name: true, email: true },
-        },
-      },
-    });
-
-    return NextResponse.json({
-      success: true,
-      count: orders.length,
-      data: orders,
-    }, { status: 200 });
-  } catch (error: unknown) {
-    console.error('API Error [GET /api/orders]:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json({
-      success: false,
-      error: 'Failed to fetch orders',
-      details: message,
-    }, { status: 500 });
-  }
-}
-
-// POST /api/orders - สร้างคำสั่งซื้อผ่าน REST API (สำหรับ Mobile App หรือ 3rd Party)
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { userId, items, shippingAddress, paymentMethod, totalAmount, shippingCost } = body;
-
-    if (!userId || !items || !items.length || !shippingAddress || !totalAmount) {
-      return NextResponse.json({
-        success: false,
-        error: 'Missing required fields: userId, items, shippingAddress, totalAmount',
-      }, { status: 400 });
+    if (requestedUserId && requestedUserId !== currentUser.id && !isAdmin) {
+      return NextResponse.json(
+        { success: false, error: 'ท่านไม่มีสิทธิ์ดูรายการคำสั่งซื้อนี้' },
+        { status: 403 },
+      );
     }
 
-    // สร้าง Order ในฐานข้อมูลผ่าน Prisma Transaction
-    const order = await prisma.$transaction(async (tx) => {
-      // 1. สร้างที่อยู่
-      const address = await tx.address.create({
-        data: {
-          userId,
-          recipientName: 'API User',
-          phone: '0000000000',
-          fullAddress: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress),
-          subDistrict: '-',
-          district: '-',
-          province: '-',
-          postalCode: '00000',
-        },
-      });
+    const where: Prisma.OrderWhereInput = {
+      userId: isAdmin ? requestedUserId || undefined : currentUser.id,
+    };
+    if (requestedStatus && requestedStatus !== 'ALL') {
+      if (!ALLOWED_STATUSES.has(requestedStatus)) {
+        return NextResponse.json(
+          { success: false, error: 'สถานะคำสั่งซื้อไม่ถูกต้อง' },
+          { status: 400 },
+        );
+      }
+      where.status = requestedStatus;
+    }
 
-      // 2. สร้างออเดอร์หลัก
-      const newOrder = await tx.order.create({
-        data: {
-          userId,
-          addressId: address.id,
-          status: 'PENDING',
-          totalAmount: parseFloat(totalAmount),
-          shippingFee: shippingCost ? parseFloat(shippingCost) : 0,
+    const [orders, count] = await prisma.$transaction([
+      prisma.order.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+        include: {
           orderItems: {
-            create: items.map((item: { productId: string; quantity?: string | number; price: string | number; size?: string; color?: string }) => ({
-              productId: item.productId,
-              quantity: parseInt(String(item.quantity || 1)) || 1,
-              price: parseFloat(String(item.price)),
-              size: item.size || null,
-              color: item.color || null,
-            })),
+            include: {
+              product: {
+                select: { id: true, name: true, imageUrl: true },
+              },
+            },
           },
           payment: {
-            create: {
-              provider: paymentMethod || 'PROMPTPAY',
-              status: 'PENDING',
-              amount: parseFloat(totalAmount),
+            select: {
+              id: true,
+              amount: true,
+              provider: true,
+              status: true,
+              transactionId: true,
+              aiVerificationStatus: true,
+              aiVerificationMessage: true,
+              createdAt: true,
             },
           },
-        },
-        include: {
-          orderItems: true,
-          payment: true,
           address: true,
+          ...(isAdmin
+            ? { user: { select: { id: true, name: true, email: true } } }
+            : {}),
         },
-      });
-
-      // 3. ตัดสต๊อกสินค้า
-      for (const item of items) {
-        if (item.productId && item.quantity) {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: {
-              stock: { decrement: parseInt(item.quantity) },
-              soldCount: { increment: parseInt(item.quantity) },
-            },
-          });
-        }
-      }
-
-      return newOrder;
-    });
+      }),
+      prisma.order.count({ where }),
+    ]);
 
     return NextResponse.json({
       success: true,
-      message: 'Order created successfully via API',
-      data: order,
-    }, { status: 201 });
+      count,
+      page,
+      pageSize: PAGE_SIZE,
+      data: orders,
+    });
   } catch (error: unknown) {
-    console.error('API Error [POST /api/orders]:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json({
-      success: false,
-      error: 'Failed to create order',
-      details: message,
-    }, { status: 500 });
+    console.error('API Error [GET /api/orders]:', error);
+    return NextResponse.json(
+      { success: false, error: 'ไม่สามารถเรียกดูรายการคำสั่งซื้อได้ในขณะนี้' },
+      { status: 500 },
+    );
   }
+}
+export async function POST() {
+  return NextResponse.json(
+    {
+      success: false,
+      error: 'กรุณาสร้างคำสั่งซื้อผ่านหน้าชำระเงินเพื่อให้ระบบตรวจสอบการชำระเงินก่อน',
+    },
+    { status: 405, headers: { Allow: 'GET' } },
+  );
 }

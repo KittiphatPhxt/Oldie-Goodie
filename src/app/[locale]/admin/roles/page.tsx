@@ -18,5 +18,5 @@ export default async function AdminRolesPage() {
     orderBy: { createdAt: 'desc' },
   });
 
-  return <RolesClient initialUsers={users as any} currentUserId={currentUserId} />;
+  return <RolesClient initialUsers={users} currentUserId={currentUserId} />;
 }

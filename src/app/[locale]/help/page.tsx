@@ -19,7 +19,7 @@ export default async function HelpCenterPage() {
       {/* Header */}
       <div className="bg-brand-blue-600 py-16 px-4">
         <div className="container mx-auto max-w-4xl text-center">
-          <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-6">ศูนย์ช่วยเหลือ (Help Center)</h1>
+          <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-6">ศูนย์ช่วยเหลือ</h1>
           <p className="text-brand-blue-100 mb-8 max-w-xl mx-auto text-lg">
             เราจะช่วยเหลือคุณอย่างไรได้บ้าง? ค้นหาคำตอบของปัญหาที่คุณพบได้ที่นี่
           </p>

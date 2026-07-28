@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { ShoppingCart, HelpCircle } from 'lucide-react';
+import { ShoppingCart, HelpCircle, ShoppingBag, User, MapPin } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-import LanguageSwitcher from './LanguageSwitcher';
 import { auth } from '@/auth';
 import prisma from '@/lib/prisma';
 import UserDropdown from './UserDropdown';
@@ -39,19 +38,27 @@ export default async function Navbar() {
       
       {/* Top Mini Bar */}
       <div className="hidden md:flex justify-between items-center container mx-auto px-4 pt-1.5 pb-1 h-auto text-[13px] font-medium text-brand-blue-50 border-b border-brand-blue-400/50">
-        <div className="flex gap-4">
-          <Link href="/seller" className="hover:text-white transition-colors">{t('seller_centre')}</Link>
-          <span className="border-l border-brand-blue-400/50"></span>
+        <div className="hidden lg:flex gap-4">
           <Link href="/social" className="hover:text-white transition-colors">{t('follow_us')}</Link>
         </div>
-        <div className="flex gap-4 items-center">
-          <LanguageSwitcher />
-          <span className="border-l border-brand-blue-400/50"></span>
-          <Link href="/help" className="hover:text-white transition-colors flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1.5 lg:gap-4">
+          <Link href="/help" className="hidden lg:flex hover:text-white transition-colors items-center gap-1">
             <HelpCircle className="w-4 h-4" /> {t('help')}
           </Link>
           {user ? (
-             <div className="ml-2"><UserDropdown user={user} /></div>
+             <>
+               <span className="hidden lg:block border-l border-brand-blue-400/50 mx-1"></span>
+               <Link href="/profile" className="lg:hidden px-2 py-1 rounded-md hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1">
+                 <User className="w-4 h-4" /> ข้อมูลส่วนตัว
+               </Link>
+               <Link href="/profile/addresses" className="lg:hidden px-2 py-1 rounded-md hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1">
+                 <MapPin className="w-4 h-4" /> ที่อยู่
+               </Link>
+               <Link href="/profile/purchases" className="px-2 py-1 rounded-md hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1">
+                 <ShoppingBag className="w-4 h-4" /> รายการสั่งซื้อ
+               </Link>
+               <div className="ml-1 pl-2 border-l border-brand-blue-400/50"><UserDropdown user={user} /></div>
+             </>
           ) : (
             <>
                <span className="border-l border-brand-blue-400/50 mx-1"></span>

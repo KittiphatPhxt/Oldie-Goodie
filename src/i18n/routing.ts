@@ -2,10 +2,11 @@ import { defineRouting } from 'next-intl/routing';
 import { createNavigation } from 'next-intl/navigation';
 
 export const routing = defineRouting({
-  locales: ['th', 'en'],
+  // เว็บไซต์รองรับภาษาไทยเพียงภาษาเดียว
+  locales: ['th'],
   defaultLocale: 'th',
-  localePrefix: 'as-needed', // Only prefix if non-default ('en')
-  localeDetection: false // Force defaultLocale ('th') as initial language without browser detection
+  localePrefix: 'as-needed',
+  localeDetection: false
 });
 
 // Lightweight wrappers around Next.js' navigation APIs

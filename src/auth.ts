@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials"
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import prisma from "@/lib/prisma"
 import bcrypt from "bcryptjs"
+import { consumeRateLimit } from "@/lib/rate-limit"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -13,16 +14,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
     Credentials({
       credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
+        email: { label: "อีเมล", type: "email" },
+        password: { label: "รหัสผ่าน", type: "password" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
           return null
         }
 
+        const normalizedEmail = String(credentials.email).trim().toLowerCase();
+        const loginLimit = consumeRateLimit(`login:${normalizedEmail}`, {
+          limit: 8,
+          windowMs: 15 * 60 * 1000,
+        });
+        if (!loginLimit.allowed) return null;
+
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string }
+          where: { email: normalizedEmail }
         })
 
         if (!user) {
@@ -41,9 +49,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         return {
           id: user.id,
           email: user.email,
-          name: user.name || `${(user as any).firstName || ''} ${(user as any).lastName || ''}`.trim(),
-          username: (user as any).username,
-          image: (user as any).image,
+          name: user.name,
+          username: user.username,
+          image: user.image,
           role: user.role,
         }
       },
@@ -52,10 +60,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async jwt({ token, user, trigger, session }) {
       if (user) {
+        const authenticatedUser = user as typeof user & {
+          role?: string;
+          username?: string | null;
+          image?: string | null;
+        };
         token.id = user.id
-        token.role = (user as any).role
-        token.username = (user as any).username
-        token.image = (user as any).image
+        token.role = authenticatedUser.role
+        token.username = authenticatedUser.username
+        token.image = authenticatedUser.image
       }
       
       if (trigger === "update" && session) {
@@ -95,9 +108,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
     async session({ session, token }) {
       if (session.user) {
+        const applicationUser = session.user as typeof session.user & {
+          role?: string;
+          username?: string;
+        };
         session.user.id = token.id as string
-        ;(session.user as any).role = token.role as string
-        ;(session.user as any).username = token.username as string
+        applicationUser.role = token.role as string
+        applicationUser.username = token.username as string
         session.user.image = (token.image as string) || null
       }
       return session
