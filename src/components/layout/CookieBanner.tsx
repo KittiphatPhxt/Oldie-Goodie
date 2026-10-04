@@ -4,11 +4,15 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Cookie, X } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 export default function CookieBanner() {
+  const pathname = usePathname();
+  const isAdmin = pathname?.includes('/admin');
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
+    if (isAdmin) return;
     // Check if user has already accepted or declined cookies
     const consent = localStorage.getItem('oldie_cookie_consent');
     if (!consent) {
@@ -32,7 +36,7 @@ export default function CookieBanner() {
 
   return (
     <AnimatePresence>
-      {isVisible && (
+      {!isAdmin && isVisible && (
         <motion.div
           initial={{ y: 150, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

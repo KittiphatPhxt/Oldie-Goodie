@@ -29,6 +29,7 @@ model User {
   notifications        Notification[]
   refundRequests       RefundRequest[]
   couponUsages         CouponUsage[]
+  claimedCoupons       UserCoupon[]
   issuedCoupons        Coupon[]              @relation("IssuedCoupons")
   paymentVerifications PaymentVerification[]
 }
@@ -75,6 +76,8 @@ model Product {
   categoryId     String
   category       Category @relation(fields: [categoryId], references: [id])
   isAd           Boolean  @default(false)
+  isNew          Boolean  @default(false)
+  isSale         Boolean  @default(false)
   discountBadge  String?
   conditionBadge String?  @default("สินค้ามือสองจำนวนจำกัด")
   soldCount      Int      @default(0)
@@ -231,11 +234,29 @@ model Coupon {
   assignedUserId  String?
   assignedUser    User?     @relation("IssuedCoupons", fields: [assignedUserId], references: [id], onDelete: Cascade)
   isActive        Boolean   @default(true)
-  expiresAt       DateTime? // วันและเวลาหมดอายุ
+  expiresAt       DateTime? // วันและเวลาหมดอายุแบบเจาะจง
+  validDays       Int? // จำนวนวันที่มีอายุหลังจากกดรับ (null = ไม่จำกัด, 7 = 7 วัน)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  usages CouponUsage[]
+  usages      CouponUsage[]
+  userCoupons UserCoupon[]
+}
+
+model UserCoupon {
+  id        String    @id @default(cuid())
+  userId    String
+  couponId  String
+  isUsed    Boolean   @default(false)
+  usedAt    DateTime?
+  claimedAt DateTime  @default(now())
+  expiresAt DateTime? // วันหมดอายุของคูปองที่ผู้ใช้นี้เก็บไว้ (คำนวณจาก validDays หรือ expiresAt ของต้นฉบับ)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, couponId])
+  @@index([userId, isUsed])
 }
 
 model CouponUsage {

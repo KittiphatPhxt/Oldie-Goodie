@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { 
   Menu, X, User, ShoppingBag, MapPin, Package, LogOut, 
-  Home, HelpCircle, ShieldCheck, ChevronRight, Copy
+  Home, HelpCircle, ShieldCheck, ChevronRight, Copy, Ticket
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -167,6 +167,20 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                 </Link>
 
                 <Link 
+                  href="/profile/coupons" 
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 hover:text-amber-700 font-medium transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-orange-50 text-amber-600 flex items-center justify-center">
+                      <Ticket className="w-4 h-4" />
+                    </div>
+                    <span className="text-sm font-semibold">คูปองของฉัน</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
+
+                <Link 
                   href="/profile/addresses" 
                   onClick={() => setIsOpen(false)}
                   className="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 hover:text-brand-blue-600 font-medium transition-colors"
@@ -211,6 +225,14 @@ export default function MobileMenu({ user }: { user?: { id?: string; name?: stri
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 text-sm font-medium transition-colors"
               >
                 <Home className="w-4 h-4 text-slate-500" /> หน้าหลัก
+              </Link>
+
+              <Link 
+                href="/coupons" 
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 text-sm font-medium transition-colors"
+              >
+                <Ticket className="w-4 h-4 text-amber-500" /> ศูนย์รวมโค้ดส่วนลด
               </Link>
 
               <Link 

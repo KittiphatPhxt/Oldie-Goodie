@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShoppingCart, HelpCircle, ShoppingBag, User, MapPin } from 'lucide-react';
+import { ShoppingCart, HelpCircle, ShoppingBag, User, MapPin, Ticket } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { auth } from '@/auth';
 import prisma from '@/lib/prisma';
@@ -42,6 +42,10 @@ export default async function Navbar() {
           <Link href="/social" className="hover:text-white transition-colors">{t('follow_us')}</Link>
         </div>
         <div className="ml-auto flex items-center gap-1.5 lg:gap-4">
+          <Link href="/coupons" className="hidden lg:flex hover:text-white transition-colors items-center gap-1 font-semibold text-amber-200 hover:text-amber-100">
+            <Ticket className="w-4 h-4 text-amber-300" /> โค้ดส่วนลด
+          </Link>
+          <span className="hidden lg:block border-l border-brand-blue-400/50 mx-1"></span>
           <Link href="/help" className="hidden lg:flex hover:text-white transition-colors items-center gap-1">
             <HelpCircle className="w-4 h-4" /> {t('help')}
           </Link>
@@ -51,7 +55,10 @@ export default async function Navbar() {
                <Link href="/profile" className="lg:hidden px-2 py-1 rounded-md hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1">
                  <User className="w-4 h-4" /> ข้อมูลส่วนตัว
                </Link>
-               <Link href="/profile/addresses" className="lg:hidden px-2 py-1 rounded-md hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1">
+               <Link href="/profile/coupons" className="lg:hidden px-2 py-1 rounded-md hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1">
+                  <Ticket className="w-4 h-4" /> คูปองของฉัน
+                </Link>
+                <Link href="/profile/addresses" className="lg:hidden px-2 py-1 rounded-md hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1">
                  <MapPin className="w-4 h-4" /> ที่อยู่
                </Link>
                <Link href="/profile/purchases" className="px-2 py-1 rounded-md hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1">

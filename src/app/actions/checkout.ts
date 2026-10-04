@@ -314,8 +314,12 @@ export async function createOrder(data: CheckoutInput & {
           where: { id: validCouponId! },
           select: { maxUses: true },
         });
+        const updateCondition = coupon.maxUses === 0 
+          ? { id: validCouponId! } 
+          : { id: validCouponId!, usedCount: { lt: coupon.maxUses } };
+
         const couponUpdate = await tx.coupon.updateMany({
-          where: { id: validCouponId!, usedCount: { lt: coupon.maxUses } },
+          where: updateCondition,
           data: { usedCount: { increment: 1 } },
         });
         if (couponUpdate.count !== 1) {
@@ -323,6 +327,10 @@ export async function createOrder(data: CheckoutInput & {
         }
         await tx.couponUsage.create({
           data: { couponId: validCouponId!, userId, orderId: newOrder.id },
+        });
+        await tx.userCoupon.updateMany({
+          where: { couponId: validCouponId!, userId },
+          data: { isUsed: true, usedAt: new Date() },
         });
       }
 

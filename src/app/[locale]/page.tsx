@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import ProductCard from '@/components/product/ProductCard';
 import BannerSlideshow from '@/components/home/BannerSlideshow';
 import HomeSearchBar from '@/components/home/HomeSearchBar';
+import HomeQuickMenuBar from '@/components/home/HomeQuickMenuBar';
 import { getTranslations } from 'next-intl/server';
 import prisma from '@/lib/prisma';
 
@@ -28,6 +29,11 @@ export default async function Home() {
     orderBy: { updatedAt: 'desc' },
   });
 
+  const categories = categoriesWithProducts.map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+  }));
 
   return (
     <div className="flex flex-col w-full bg-slate-50 min-h-screen pb-20">
@@ -40,19 +46,27 @@ export default async function Home() {
           </div>
         </div>
       )}
+
+      {/* Quick Action & Categories Navigation Bar */}
+      <div className="container mx-auto px-4 md:px-6">
+        <HomeQuickMenuBar categories={categories} />
+      </div>
+
       <div className="container mx-auto px-4 md:px-6">
         <div className="block md:hidden">
           <HomeSearchBar />
         </div>
       </div>
 
-      {/* Categories Section Removed as per user request */}
-
       {/* Products by Category Section */}
       <div className="container mx-auto px-4 md:px-6 mt-8 space-y-12">
         {categoriesWithProducts.map((category) => (
           category.products.length > 0 && (
-            <section key={category.id} className="bg-white p-4 md:p-6 rounded-sm shadow-sm border-t-4 border-brand-blue-500">
+            <section
+              key={category.id}
+              id={`category-${category.slug}`}
+              className="bg-white p-4 md:p-6 rounded-sm shadow-sm border-t-4 border-brand-blue-500 scroll-mt-24"
+            >
               <div className="flex justify-between items-end mb-6 border-b border-slate-100 pb-2">
                 <h2 className="text-xl md:text-2xl font-bold text-slate-800 uppercase tracking-wide">
                   {category.name}

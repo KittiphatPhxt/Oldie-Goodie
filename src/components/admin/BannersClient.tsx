@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Megaphone, Plus, Edit2, Trash2, CheckCircle2, Loader2, Image as ImageIcon, Eye, EyeOff, X } from 'lucide-react';
+import { Megaphone, Plus, Edit2, Trash2, CheckCircle2, Loader2, Image as ImageIcon, Eye, EyeOff, X, ExternalLink } from 'lucide-react';
 import { createBanner, updateBanner, deleteBanner, toggleBannerActive } from '@/app/actions/banners';
 import { uploadBannerImage } from '@/app/actions/upload';
 import { toast } from 'sonner';
@@ -21,6 +21,7 @@ interface Banner {
 export default function BannersClient({ initialBanners }: { initialBanners: Banner[] }) {
   const [banners, setBanners] = useState<Banner[]>(initialBanners);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [previewBanner, setPreviewBanner] = useState<Banner | null>(null);
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -33,8 +34,6 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
     isActive: true,
   });
   const [uploading, setUploading] = useState(false);
-
-  const activeBanner = banners.find((b) => b.isActive) || null;
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -173,46 +172,6 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
         </button>
       </div>
 
-      {/* Live Preview Section */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4 flex items-center gap-2">
-          <ImageIcon className="w-4 h-4 text-brand-blue-500" /> ตัวอย่างการแสดงผลบนหน้าเว็บไซต์
-        </h2>
-        {activeBanner ? (
-          <div className="bg-slate-100 p-8 rounded-2xl flex items-center justify-center relative overflow-hidden border border-slate-200">
-            {activeBanner.imageUrl ? (
-              <div className="relative w-full max-w-sm flex flex-col items-center">
-                <div className="relative w-full">
-                  <div className="absolute -top-4 -right-4 bg-white text-slate-500 border border-slate-200 p-2 rounded-full shadow-md z-10 flex items-center justify-center">
-                    <X className="w-4 h-4" />
-                  </div>
-                  <div className="w-full rounded-2xl overflow-hidden shadow-lg bg-white border border-slate-200">
-                    <img src={activeBanner.imageUrl} alt="ตัวอย่างแบนเนอร์" className="w-full h-auto object-cover" />
-                  </div>
-                </div>
-                <div className="mt-4 bg-white px-4 py-2.5 rounded-xl shadow-sm border border-slate-200">
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-600">
-                    <input type="checkbox" checked={false} readOnly className="w-4 h-4 rounded text-brand-blue-500 border-slate-300" />
-                    <span className="font-medium">ไม่ต้องแสดงหน้าต่างนี้อีกในวันนี้</span>
-                  </label>
-                </div>
-              </div>
-            ) : (
-              <div className="text-slate-400 text-sm">แบนเนอร์นี้ยังไม่มีรูปภาพประกอบ (โปรดอัปโหลดรูปภาพเพื่อการแสดงผลที่สมบูรณ์)</div>
-            )}
-            <div className="absolute top-4 right-4 bg-brand-blue-50 border border-brand-blue-200 text-brand-blue-700 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5" /> เปิดใช้งานบนเว็บไซต์แล้ว
-            </div>
-          </div>
-        ) : (
-          <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-10 text-center text-slate-500">
-            <EyeOff className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-            <p className="font-medium text-sm">ขณะนี้ไม่มีแบนเนอร์ใดเปิดใช้งาน</p>
-            <p className="text-xs text-slate-400 mt-1">กดเปิดใช้งานในตารางด้านล่าง หรือเพิ่มแบนเนอร์ใหม่เพื่อแสดงบนเว็บไซต์</p>
-          </div>
-        )}
-      </div>
-
       {/* Table Section */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-100 flex justify-between items-center">
@@ -226,7 +185,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                 <th className="py-3.5 px-6">รูปภาพ</th>
                 <th className="py-3.5 px-6">ชื่อแบนเนอร์</th>
                 <th className="py-3.5 px-6">ปุ่มและลิงก์</th>
-                <th className="py-3.5 px-6">สถานะ</th>
+                <th className="py-3.5 px-6">สถานะ / ตัวอย่าง</th>
                 <th className="py-3.5 px-6 text-right">จัดการ</th>
               </tr>
             </thead>
@@ -265,25 +224,38 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                         {banner.linkUrl || 'ไม่มีลิงก์'}
                       </div>
                     </td>
-                    <td data-label="สถานะ" className="py-4 px-6">
-                      <button
-                        onClick={() => handleToggle(banner.id, banner.isActive)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                          banner.isActive
-                            ? 'bg-brand-blue-50 text-brand-blue-700 border border-brand-blue-200'
-                            : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {banner.isActive ? (
-                          <>
-                            <Eye className="w-3.5 h-3.5" /> เปิดใช้งาน
-                          </>
-                        ) : (
-                          <>
-                            <EyeOff className="w-3.5 h-3.5" /> ปิดใช้งาน
-                          </>
-                        )}
-                      </button>
+                    <td data-label="สถานะ / ตัวอย่าง" className="py-4 px-6">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewBanner(banner)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all cursor-pointer shadow-xs hover:border-slate-300"
+                          title="คลิกเพื่อดูตัวอย่างป๊อปอัป"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-brand-blue-600" />
+                          <span>ดูตัวอย่าง</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleToggle(banner.id, banner.isActive)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                            banner.isActive
+                              ? 'bg-brand-blue-50 text-brand-blue-700 border border-brand-blue-200 hover:bg-brand-blue-100/70'
+                              : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {banner.isActive ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5 text-brand-blue-600" /> เปิดใช้งาน
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3.5 h-3.5" /> ปิดใช้งาน
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </td>
                     <td data-label="จัดการ" className="py-4 px-6 text-right space-x-2">
                       <button
@@ -420,10 +392,27 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                       value={formData.linkUrl}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:border-brand-blue-500 cursor-pointer"
                     >
-                      <option value="">เลือกเส้นทางลัด...</option>
-                      <option value="/products">หน้ารวมสินค้าทั้งหมด</option>
-                      <option value="/cart">หน้าตะกร้าสินค้า</option>
-                      <option value="/profile">หน้าโปรไฟล์ลูกค้า</option>
+<option value="">เลือกเส้นทางลัดครอบคลุมทั้งเว็บ...</option>
+                      <optgroup label="🎟️ คูปอง & ส่วนลด">
+                        <option value="/coupons">🎟️ ศูนย์รวมโค้ดส่วนลด (หน้ารับคูปองทั้งหมด)</option>
+                        <option value="/profile/coupons">🎫 คูปองของฉัน (ดูคูปองที่เก็บแล้ว)</option>
+                      </optgroup>
+                      <optgroup label="🛍️ ช้อปปิ้ง & สินค้า">
+                        <option value="/products">👕 หน้ารวมสินค้าทั้งหมด</option>
+                        <option value="/cart">🛒 หน้าตะกร้าสินค้า</option>
+                        <option value="/checkout">💳 หน้าชำระเงิน (Checkout)</option>
+                      </optgroup>
+                      <optgroup label="👤 บัญชี & คำสั่งซื้อ">
+                        <option value="/profile">👤 ข้อมูลส่วนตัวลูกค้า</option>
+                        <option value="/profile/purchases">📦 รายการสั่งซื้อของฉัน</option>
+                        <option value="/profile/addresses">📍 สมุดที่อยู่จัดส่ง</option>
+                      </optgroup>
+                      <optgroup label="ℹ️ หน้าสำคัญอื่นๆ">
+                        <option value="/">🏠 หน้าหลัก</option>
+                        <option value="/help">❓ ศูนย์ช่วยเหลือ / ข้อตกลงการใช้งาน</option>
+                        <option value="/sign-in">🔐 เข้าสู่ระบบ</option>
+                        <option value="/sign-up">✨ สมัครสมาชิกใหม่</option>
+                      </optgroup>
                     </select>
                   </div>
                 </div>
@@ -486,6 +475,102 @@ export default function BannersClient({ initialBanners }: { initialBanners: Bann
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {previewBanner && (
+        <div 
+          onClick={() => setPreviewBanner(null)}
+          className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md flex flex-col items-center animate-in zoom-in-95 duration-200"
+          >
+            {/* Header info badge */}
+            <div className="mb-3 flex items-center justify-between w-full bg-slate-900/85 backdrop-blur-md text-white text-xs px-4 py-2 rounded-xl shadow-lg border border-white/10">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span className="font-medium truncate max-w-[240px]">
+                  ตัวอย่าง: {previewBanner.title}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewBanner(null)}
+                className="text-slate-300 hover:text-white transition-colors cursor-pointer text-xs underline ml-2 shrink-0"
+              >
+                ปิดตัวอย่าง
+              </button>
+            </div>
+
+            {/* Simulated customer popup */}
+            {previewBanner.imageUrl ? (
+              <div className="relative w-full">
+                {/* Floating circular Close button */}
+                <button
+                  type="button"
+                  onClick={() => setPreviewBanner(null)}
+                  className="absolute -top-3.5 -right-3.5 bg-white text-slate-600 hover:text-slate-900 border border-slate-200 p-2 rounded-full hover:bg-slate-50 transition-all shadow-xl cursor-pointer z-30 flex items-center justify-center"
+                  title="ปิดตัวอย่าง"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+
+                {/* Poster container */}
+                <div className="w-full rounded-2xl overflow-hidden shadow-2xl bg-white border border-slate-200">
+                  <img
+                    src={previewBanner.imageUrl}
+                    alt={previewBanner.title}
+                    className="w-full h-auto object-cover max-h-[70vh]"
+                  />
+                </div>
+
+                {/* Link target banner notification if configured */}
+                {previewBanner.linkUrl && (
+                  <div className="mt-2.5 text-center">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-white/90 bg-slate-800/85 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 shadow-xs">
+                      <ExternalLink className="w-3 h-3 text-brand-blue-400" />
+                      เมื่อคลิกจะไปยัง: <span className="font-mono text-brand-blue-300">{previewBanner.linkUrl}</span>
+                    </span>
+                  </div>
+                )}
+
+                {/* Don't show again checkbox preview */}
+                <div className="mt-3 flex justify-center">
+                  <div className="bg-white/95 backdrop-blur-md px-4 py-2 rounded-xl shadow-md border border-slate-200">
+                    <label className="inline-flex items-center gap-2 text-xs text-slate-600 select-none">
+                      <input
+                        type="checkbox"
+                        checked={false}
+                        readOnly
+                        className="w-4 h-4 rounded text-brand-blue-500 border-slate-300 cursor-not-allowed"
+                      />
+                      <span className="font-medium">ไม่ต้องแสดงหน้าต่างนี้อีกในวันนี้</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="w-full bg-white rounded-2xl p-8 text-center shadow-xl border border-slate-200">
+                <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                  <ImageIcon className="w-6 h-6" />
+                </div>
+                <h4 className="font-bold text-slate-800 text-base mb-1">ยังไม่มีรูปภาพแบนเนอร์</h4>
+                <p className="text-xs text-slate-500 mb-4">
+                  แบนเนอร์นี้ยังไม่ได้ใส่รูปภาพโปสเตอร์ โปรดกดปุ่มแก้ไขเพื่ออัปโหลดรูปภาพ
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPreviewBanner(null)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl transition-colors cursor-pointer"
+                >
+                  ปิดหน้าต่าง
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -8,12 +8,13 @@ export const dynamic = 'force-dynamic';
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; sort?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; sort?: string; onSale?: string }>;
 }) {
   const resolvedParams = await searchParams;
   const query = resolvedParams.q || '';
   const selectedCategorySlug = resolvedParams.category || '';
   const sort = resolvedParams.sort || 'latest';
+  const onSale = resolvedParams.onSale === 'true';
 
   // 1. Fetch total active products in store
   const totalAllProducts = await prisma.product.count({
@@ -54,6 +55,10 @@ export default async function SearchPage({
     where.category = {
       slug: selectedCategorySlug,
     };
+  }
+
+  if (onSale) {
+    where.isSale = true;
   }
 
   // 4. Build sorting logic

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
-import { User, LogOut, ShieldCheck, Copy } from 'lucide-react';
+import { User, LogOut, ShieldCheck, Copy, Ticket, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function UserDropdown({ user }: { user: { id?: string; name?: string | null; email?: string | null; image?: string | null; role?: string; username?: string | null } }) {
@@ -53,9 +53,23 @@ export default function UserDropdown({ user }: { user: { id?: string; name?: str
           <Link 
             href="/profile" 
             onClick={() => setIsOpen(false)}
-            className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors font-medium"
+            className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors font-medium text-slate-700"
           >
             <User className="w-4 h-4 text-slate-500" /> ข้อมูลส่วนตัว
+          </Link>
+          <Link 
+            href="/profile/purchases" 
+            onClick={() => setIsOpen(false)}
+            className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors font-medium text-slate-700"
+          >
+            <ShoppingBag className="w-4 h-4 text-slate-500" /> รายการสั่งซื้อของฉัน
+          </Link>
+          <Link 
+            href="/profile/coupons" 
+            onClick={() => setIsOpen(false)}
+            className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50 transition-colors font-medium text-slate-700"
+          >
+            <Ticket className="w-4 h-4 text-amber-600" /> คูปองของฉัน
           </Link>
           {user.role && ['ADMIN', 'MANAGER', 'STAFF'].includes(user.role) && (
             <Link 

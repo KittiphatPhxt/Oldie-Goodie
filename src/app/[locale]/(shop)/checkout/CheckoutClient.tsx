@@ -3,11 +3,11 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
-import { ArrowLeft, Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage, Ticket, XCircle, Plus, X, AlertTriangle, Download } from 'lucide-react';
+import { ArrowLeft, Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage, Ticket, XCircle, Plus, X, AlertTriangle, Download, ExternalLink } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { createOrder, verifyPaymentSlip } from '@/app/actions/checkout';
 import { uploadSlipImage } from '@/app/actions/upload';
-import { validateCoupon } from '@/app/actions/coupons';
+import { validateCoupon, getMyCoupons } from '@/app/actions/coupons';
 import { addAddress } from '@/app/actions/address';
 import generatePayload from 'promptpay-qr';
 import type { Address } from '@prisma/client';
@@ -83,33 +83,61 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponLoading, setCouponLoading] = useState(false);
 
+  // My Vouchers Selector Modal State
+  const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [myVouchers, setMyVouchers] = useState<any[]>([]);
+  const [loadingMyVouchers, setLoadingMyVouchers] = useState(false);
+
   const subtotal = totalAmount;
   const shippingFee = appliedCoupon?.isFreeShipping ? 0 : 50;
   const discountAmount = appliedCoupon?.discountAmount || 0;
   const finalTotal = Math.max(0, subtotal + shippingFee - discountAmount);
 
-  const handleApplyCoupon = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!couponInput.trim()) return;
+  const applyCouponCode = async (code: string) => {
     setCouponLoading(true);
     setCouponError(null);
     try {
-      const res = await validateCoupon(couponInput.trim().toUpperCase());
+      const res = await validateCoupon(code.trim().toUpperCase());
       if (res.success && 'coupon' in res) {
         setAppliedCoupon(res.coupon);
         setCouponInput('');
         setVerificationId(null);
         setVerifiedSlipUrl(null);
         setVerificationSummary('');
+        setIsVoucherModalOpen(false);
+        toast.success(`ใช้โค้ดส่วนลด "${res.coupon.code}" สำเร็จ!`);
       } else {
         setCouponError(res.error || 'โค้ดส่วนลดไม่ถูกต้อง');
-        setAppliedCoupon(null);
+        toast.error(res.error || 'ไม่สามารถใช้โค้ดส่วนลดนี้ได้');
       }
     } catch {
       setCouponError('เกิดข้อผิดพลาดในการตรวจสอบคูปอง');
+      toast.error('เกิดข้อผิดพลาดในการตรวจสอบคูปอง');
     } finally {
       setCouponLoading(false);
     }
+  };
+
+  const handleOpenVoucherModal = async () => {
+    setIsVoucherModalOpen(true);
+    setLoadingMyVouchers(true);
+    try {
+      const res = await getMyCoupons();
+      if (res.success) {
+        setMyVouchers(res.coupons);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoadingMyVouchers(false);
+    }
+  };
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponInput.trim()) return;
+    await applyCouponCode(couponInput);
   };
 
   const qrPayload = useMemo(() => {
@@ -672,28 +700,55 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
           {/* Coupon Section */}
           {step === 1 && (
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-2 flex items-center gap-1.5">
-                <Ticket className="w-4 h-4 text-brand-blue-600" />
-                โค้ดส่วนลด
-              </label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-semibold text-slate-700 uppercase flex items-center gap-1.5">
+                  <Ticket className="w-4 h-4 text-brand-blue-600" />
+                  โค้ดส่วนลด
+                </label>
+                <button
+                  type="button"
+                  onClick={handleOpenVoucherModal}
+                  className="text-xs font-bold text-brand-blue-600 hover:text-brand-blue-700 hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <Ticket className="w-3.5 h-3.5" />
+                  <span>เลือกคูปองของฉัน</span>
+                  <ChevronRight className="w-3 h-3" />
+                </button>
+              </div>
+
               {!appliedCoupon ? (
-                <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="กรอกรหัสส่วนลด..."
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                    className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm uppercase font-bold focus:outline-none focus:border-brand-blue-500"
-                  />
+                <div>
+                  <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="กรอกรหัสส่วนลด..."
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm uppercase font-bold focus:outline-none focus:border-brand-blue-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={couponLoading || !couponInput.trim()}
+                      className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition disabled:opacity-50 flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      {couponLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      ใช้โค้ด
+                    </button>
+                  </form>
                   <button
-                    type="submit"
-                    disabled={couponLoading || !couponInput.trim()}
-                    className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition disabled:opacity-50 flex items-center gap-1 shrink-0"
+                    type="button"
+                    onClick={handleOpenVoucherModal}
+                    className="mt-2 w-full py-1.5 px-3 bg-white hover:bg-brand-blue-50/50 text-slate-700 hover:text-brand-blue-700 text-xs font-medium rounded-lg border border-slate-200 transition flex items-center justify-between cursor-pointer shadow-2xs"
                   >
-                    {couponLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    ใช้โค้ด
+                    <span className="flex items-center gap-1.5 text-slate-600">
+                      <Ticket className="w-3.5 h-3.5 text-amber-500" />
+                      <span>เลือกจากคูปองที่คุณกดรับไว้</span>
+                    </span>
+                    <span className="text-brand-blue-600 font-bold flex items-center">
+                      เลือกดู <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
                   </button>
-                </form>
+                </div>
               ) : (
                 <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg text-emerald-800 text-sm">
                   <div className="flex items-center gap-2">
@@ -898,6 +953,180 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Voucher Selector Modal */}
+      {isVoucherModalOpen && (
+        <div 
+          onClick={() => setIsVoucherModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div 
+            onClick={e => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100 animate-in zoom-in-95 duration-200"
+          >
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-brand-blue-50 text-brand-blue-600">
+                  <Ticket className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">เลือกโค้ดส่วนลดของฉัน</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    ยอดสั่งซื้อปัจจุบัน: <span className="font-bold text-slate-800">฿{subtotal.toLocaleString()}</span>
+                  </p>
+                </div>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setIsVoucherModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body / Vouchers List */}
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3">
+              {loadingMyVouchers ? (
+                <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-2">
+                  <Loader2 className="w-6 h-6 animate-spin text-brand-blue-600" />
+                  <span className="text-xs">กำลังโหลดคูปองของคุณ...</span>
+                </div>
+              ) : myVouchers.length === 0 ? (
+                <div className="py-12 text-center">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                    <Ticket className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-bold text-slate-800 text-sm">คุณยังไม่มีคูปองที่เก็บไว้</h4>
+                  <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
+                    ไปที่ศูนย์รวมคูปองเพื่อกดรับโค้ดส่วนลดและโค้ดส่งฟรีก่อนสั่งซื้อได้เลย
+                  </p>
+                  <a
+                    href="/coupons"
+                    target="_blank"
+                    className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-blue-600 text-white font-bold text-xs shadow-xs hover:bg-brand-blue-700 transition"
+                  >
+                    <span>ไปเก็บคูปองส่วนลด</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              ) : (
+                myVouchers
+                  .filter(item => !item.isUsed && !item.status.isExpired)
+                  .map(item => {
+                    const coupon = item.coupon;
+                    const isFreeShip = coupon.discountType === 'FREE_SHIPPING';
+                    const isPercent = coupon.discountType === 'PERCENTAGE';
+                    const isEligible = subtotal >= coupon.minSpend;
+                    const isCurrentlyApplied = appliedCoupon?.code === coupon.code;
+                    const diff = Math.max(0, coupon.minSpend - subtotal);
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={`relative rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-all ${
+                          isCurrentlyApplied
+                            ? 'border-emerald-400 bg-emerald-50/40 ring-2 ring-emerald-400/20'
+                            : isEligible
+                            ? 'border-slate-200 bg-white hover:border-brand-blue-300 shadow-2xs'
+                            : 'border-slate-200 bg-slate-50/70 opacity-60'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center text-white shrink-0 font-black text-center ${
+                              isFreeShip
+                                ? 'bg-gradient-to-br from-emerald-500 to-teal-600'
+                                : isPercent
+                                ? 'bg-gradient-to-br from-indigo-500 to-brand-blue-600'
+                                : 'bg-gradient-to-br from-amber-500 to-orange-500'
+                            }`}
+                          >
+                            {isFreeShip ? (
+                              <span className="text-[11px] leading-tight font-extrabold">ส่งฟรี</span>
+                            ) : (
+                              <span className="text-xs leading-tight">
+                                {isPercent ? `${coupon.discountValue}%` : `฿${coupon.discountValue}`}
+                              </span>
+                            )}
+                            <span className="text-[8px] font-medium opacity-90">โค้ดลด</span>
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">
+                                {coupon.code}
+                              </span>
+                              {item.status.isExpiringSoon && (
+                                <span className="text-[9px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.2 rounded-full">
+                                  ใกล้หมดอายุ
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs font-semibold text-slate-800 truncate mt-0.5">
+                              {coupon.description || (isFreeShip ? 'จัดส่งฟรีทั่วประเทศ' : `ส่วนลด ฿${coupon.discountValue}`)}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              {coupon.minSpend > 0 ? `ขั้นต่ำ ฿${coupon.minSpend.toLocaleString()}` : 'ไม่มีขั้นต่ำ'}
+                              {!isEligible && (
+                                <span className="text-amber-600 font-medium ml-1">
+                                  (ซื้อเพิ่มอีก ฿{diff.toLocaleString()})
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0">
+                          {isCurrentlyApplied ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-xl border border-emerald-200">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              ใช้อยู่
+                            </span>
+                          ) : isEligible ? (
+                            <button
+                              type="button"
+                              onClick={() => applyCouponCode(coupon.code)}
+                              disabled={couponLoading}
+                              className="px-3.5 py-1.5 rounded-xl bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer"
+                            >
+                              ใช้โค้ดนี้
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-medium text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
+                              ยังไม่ถึงขั้นต่ำ
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-3 sm:p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between text-xs">
+              <a
+                href="/coupons"
+                target="_blank"
+                className="text-brand-blue-600 hover:text-brand-blue-700 font-bold flex items-center gap-1"
+              >
+                <Ticket className="w-3.5 h-3.5" />
+                <span>ไปเก็บโค้ดเพิ่มที่ศูนย์รวมคูปอง</span>
+                <ChevronRight className="w-3 h-3" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setIsVoucherModalOpen(false)}
+                className="px-4 py-2 font-semibold text-slate-600 hover:text-slate-800 cursor-pointer"
+              >
+                ปิดหน้าต่าง
+              </button>
+            </div>
           </div>
         </div>
       )}

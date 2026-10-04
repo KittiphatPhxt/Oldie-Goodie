@@ -23,33 +23,33 @@ const font = Noto_Sans_Thai({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || "https://oldie-goodie.vercel.app"),
   title: {
-    default: "Oldie Goodie | เสื้อผ้ามือสอง พร้อมสิทธิพิเศษสมาชิกใหม่",
+    default: "Oldie Goodie — เสื้อผ้ามือสองคัดเกรด สภาพสวยงาม พร้อมสิทธิพิเศษสำหรับสมาชิกใหม่",
     template: "%s | Oldie Goodie",
   },
-  description: "เลือกซื้อเสื้อผ้ามือสองสำหรับที่ผ่านการคัดสรร พร้อมรับข่าวสารโปรโมชั่น คูปองส่วนลด และสิทธิพิเศษสำหรับสมาชิกใหม่จากร้าน Oldie Goodie",
-  keywords: ["เสื้อผ้ามือสอง", "เสื้อวินเทจ", "เสื้อยืดมือสอง", "โปรโมชั่นสมาชิกใหม่", "คูปองส่วนลด", "Oldie Goodie"],
+  description: "Oldie Goodie ร้านเสื้อผ้ามือสองคัดเกรด สภาพสวยงาม การันตีคุณภาพทุกตัว! สมัครสมาชิกใหม่วันนี้รับโค้ดส่วนลดพิเศษทันที พร้อมโปรโมชั่นซื้อครบ 3 ชิ้นจัดส่งฟรีทั่วประเทศ ช้อปไอเทมวินเทจหายากได้เลย!",
+  keywords: ["เสื้อผ้ามือสอง", "เสื้อมือสองสภาพดี", "เสื้อยืดมือสอง", "สมัครสมาชิกรับส่วนลด", "ส่งฟรี", "Oldie Goodie"],
   authors: [{ name: "ร้าน Oldie Goodie" }],
   openGraph: {
     type: "website",
     locale: "th_TH",
     url: "/",
-    title: "Oldie Goodie — เสื้อผ้ามือสอง พร้อมสิทธิพิเศษสำหรับสมาชิกใหม่",
-    description: "เลือกซื้อเสื้อผ้ามือสองสำหรับที่ผ่านการคัดสรร พร้อมรับข่าวสารโปรโมชั่น คูปองส่วนลด และสิทธิพิเศษสำหรับสมาชิกใหม่",
+    title: "Oldie Goodie — เสื้อผ้ามือสองคัดเกรด สภาพสวยงาม พร้อมสิทธิพิเศษสำหรับสมาชิกใหม่",
+    description: "Oldie Goodie ร้านเสื้อผ้ามือสองคัดเกรด สภาพสวยงาม การันตีคุณภาพทุกตัว! สมัครสมาชิกใหม่วันนี้รับโค้ดส่วนลดพิเศษทันที พร้อมโปรโมชั่นซื้อครบ 3 ชิ้นจัดส่งฟรีทั่วประเทศ ช้อปไอเทมวินเทจหายากได้เลย!",
     siteName: "Oldie Goodie",
     images: [
       {
-        url: "/images/social/oldie-goodie-share.png",
+        url: "/images/social/Oldie-poster.png",
         width: 1200,
         height: 630,
-        alt: "Oldie Goodie เสื้อผ้ามือสองสำหรับ พร้อมสิทธิพิเศษสำหรับสมาชิกใหม่",
+        alt: "Oldie Goodie — เสื้อผ้ามือสองคัดเกรด สภาพสวยงาม พร้อมสิทธิพิเศษสำหรับสมาชิกใหม่",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Oldie Goodie — เสื้อผ้ามือสอง พร้อมสิทธิพิเศษสำหรับสมาชิกใหม่",
-    description: "เลือกซื้อเสื้อผ้ามือสองสำหรับผู้ชายที่ผ่านการคัดสรร พร้อมรับข่าวสารโปรโมชั่น คูปองส่วนลด และสิทธิพิเศษสำหรับสมาชิกใหม่",
-    images: ["/images/social/oldie-goodie-share.png"],
+    title: "Oldie Goodie — เสื้อผ้ามือสองคัดเกรด สภาพสวยงาม พร้อมสิทธิพิเศษสำหรับสมาชิกใหม่",
+    description: "Oldie Goodie ร้านเสื้อผ้ามือสองคัดเกรด สภาพสวยงาม การันตีคุณภาพทุกตัว! สมัครสมาชิกใหม่วันนี้รับโค้ดส่วนลดพิเศษทันที พร้อมโปรโมชั่นซื้อครบ 3 ชิ้นจัดส่งฟรีทั่วประเทศ ช้อปไอเทมวินเทจหายากได้เลย!",
+    images: ["/images/social/Oldie-poster.png"],
   },
   manifest: "/images/icons/site.webmanifest",
   icons: {
@@ -79,7 +79,7 @@ export default async function RootLayout({
   if (!routing.locales.includes(locale as any)) {
     notFound();
   }
- 
+
   const messages = await getMessages();
 
   return (

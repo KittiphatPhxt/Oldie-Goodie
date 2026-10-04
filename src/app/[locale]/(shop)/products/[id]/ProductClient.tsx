@@ -5,6 +5,7 @@ import { ShoppingCart } from 'lucide-react';
 import { addToCart } from '@/app/actions/cart';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 interface ProductForCart {
   id: string;
@@ -23,6 +24,11 @@ export default function ProductClient({ product }: { product: ProductForCart }) 
   }
   const defaultColor = availableColors[0] || 'Black';
   const [selectedColor, setSelectedColor] = useState<string>(defaultColor);
+
+  useEffect(() => {
+    // Force scroll to top on mount to workaround Next.js App Router/next-intl Link scrolling issues
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
 
   let availableSizes: { size: string; stock: number }[] = [];
   if (product.sizeStocks) {

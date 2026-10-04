@@ -31,6 +31,8 @@ export async function createProduct(data: {
   discountBadge?: string;
   conditionBadge?: string;
   soldCount?: number;
+  isNew?: boolean;
+  isSale?: boolean;
 }) {
   await checkAdmin();
   const product = await prisma.product.create({
@@ -51,6 +53,8 @@ export async function createProduct(data: {
       discountBadge: data.discountBadge || null,
       conditionBadge: data.conditionBadge || '✨ Vintage / 1 of 1 (สินค้ามือสองชิ้นเดียว)',
       soldCount: data.soldCount !== undefined ? Number(data.soldCount) : 0,
+      isNew: data.isNew || false,
+      isSale: data.isSale || false,
     },
   });
   revalidatePath('/admin/products');
@@ -77,6 +81,8 @@ export async function updateProduct(
     discountBadge?: string;
     conditionBadge?: string;
     soldCount?: number;
+    isNew?: boolean;
+    isSale?: boolean;
   }
 ) {
   await checkAdmin();
@@ -99,6 +105,8 @@ export async function updateProduct(
       ...(data.discountBadge !== undefined && { discountBadge: data.discountBadge }),
       ...(data.conditionBadge !== undefined && { conditionBadge: data.conditionBadge }),
       ...(data.soldCount !== undefined && { soldCount: Number(data.soldCount) }),
+      ...(data.isNew !== undefined && { isNew: data.isNew }),
+      ...(data.isSale !== undefined && { isSale: data.isSale }),
     },
   });
   revalidatePath('/admin/products');

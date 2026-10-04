@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { getActiveBanner } from '@/app/actions/banners';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 
 interface Banner {
   id: string;
@@ -17,12 +17,15 @@ interface Banner {
 }
 
 export default function PromoPopupModal() {
+  const pathname = usePathname();
+  const isAdmin = pathname?.includes('/admin');
   const [banner, setBanner] = useState<Banner | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [dontShowToday, setDontShowToday] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
+    if (isAdmin) return;
     let isMounted = true;
 
     async function fetchBanner() {
@@ -55,7 +58,7 @@ export default function PromoPopupModal() {
     };
   }, []);
 
-  if (!isOpen || !banner || !banner.imageUrl) return null;
+  if (isAdmin || !isOpen || !banner || !banner.imageUrl) return null;
 
   const handleClose = () => {
     if (dontShowToday && banner) {

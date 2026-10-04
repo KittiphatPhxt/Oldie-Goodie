@@ -9,10 +9,18 @@ export async function evaluateCoupon(
   const coupon = await client.coupon.findUnique({ where: { code: input.code.trim().toUpperCase() } });
   if (!coupon || !coupon.isActive) return { success: false as const, error: 'โค้ดส่วนลดไม่ถูกต้องหรือถูกปิดใช้งาน' };
   if (coupon.expiresAt && coupon.expiresAt < new Date()) return { success: false as const, error: 'โค้ดส่วนลดหมดอายุแล้ว' };
-  if (coupon.usedCount >= coupon.maxUses) return { success: false as const, error: 'โค้ดส่วนลดถูกใช้ครบสิทธิ์แล้ว' };
+  if (coupon.maxUses > 0 && coupon.usedCount >= coupon.maxUses) return { success: false as const, error: 'โค้ดส่วนลดถูกใช้ครบสิทธิ์แล้ว' };
   if (coupon.assignedUserId && coupon.assignedUserId !== input.userId) return { success: false as const, error: 'โค้ดนี้สงวนสิทธิ์สำหรับบัญชีผู้ใช้ที่ได้รับเท่านั้น' };
   if (input.subtotal < coupon.minSpend) return { success: false as const, error: `โค้ดนี้ใช้ได้เมื่อมียอดสั่งซื้อขั้นต่ำ ฿${coupon.minSpend.toLocaleString('th-TH')}` };
   if (input.itemQuantity < coupon.minItemQuantity) return { success: false as const, error: `โค้ดนี้ใช้ได้เมื่อซื้อสินค้าอย่างน้อย ${coupon.minItemQuantity} ชิ้น` };
+
+  const userCoupon = await client.userCoupon.findUnique({
+    where: { userId_couponId: { userId: input.userId, couponId: coupon.id } }
+  });
+
+  if (userCoupon?.expiresAt && userCoupon.expiresAt < new Date()) {
+    return { success: false as const, error: 'คูปองโค้ดที่คุณเก็บไว้หมดอายุแล้ว' };
+  }
 
   const [orderCount, userUsageCount] = await Promise.all([
     client.order.count({ where: { userId: input.userId } }),

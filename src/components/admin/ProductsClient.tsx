@@ -33,6 +33,8 @@ interface Product {
   _count?: {
     orderItems: number;
   };
+  isNew?: boolean;
+  isSale?: boolean;
 }
 
 const DEFAULT_SIZES: Record<string, number | string> = { S: 0, M: 0, L: 0, XL: 0, '2XL': 0, '3XL': 0, 'Free Size': 0 };
@@ -71,6 +73,8 @@ export default function ProductsClient({
     discountBadge: '',
     conditionBadge: 'สินค้าวินเทจมือสอง มีเพียงชิ้นเดียว',
     soldCount: '0',
+    isNew: false,
+    isSale: false,
   });
 
   const openAddModal = () => {
@@ -91,6 +95,8 @@ export default function ProductsClient({
       discountBadge: '',
       conditionBadge: 'สินค้าวินเทจมือสอง มีเพียงชิ้นเดียว',
       soldCount: '0',
+      isNew: false,
+      isSale: false,
     });
     setIsModalOpen(true);
   };
@@ -132,6 +138,8 @@ export default function ProductsClient({
       discountBadge: product.discountBadge || '',
       conditionBadge: product.conditionBadge || 'สินค้าวินเทจมือสอง มีเพียงชิ้นเดียว',
       soldCount: product.soldCount !== undefined ? product.soldCount.toString() : '0',
+      isNew: product.isNew || false,
+      isSale: product.isSale || false,
     });
     setIsModalOpen(true);
   };
@@ -213,6 +221,8 @@ export default function ProductsClient({
           discountBadge: formData.discountBadge,
           conditionBadge: formData.conditionBadge,
           soldCount: parseInt(formData.soldCount) || 0,
+          isNew: formData.isNew,
+          isSale: formData.isSale,
         });
       } else {
         await createProduct({
@@ -231,6 +241,8 @@ export default function ProductsClient({
           discountBadge: formData.discountBadge,
           conditionBadge: formData.conditionBadge,
           soldCount: parseInt(formData.soldCount) || 0,
+          isNew: formData.isNew,
+          isSale: formData.isSale,
         });
       }
       setIsModalOpen(false);
@@ -484,6 +496,27 @@ export default function ProductsClient({
                       placeholder="เช่น ลด 20%, สินค้าใหม่"
                       className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue-500/20 focus:border-brand-blue-500 transition-all"
                     />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.isNew}
+                        onChange={(e) => setFormData({ ...formData, isNew: e.target.checked })}
+                        className="w-4 h-4 text-brand-blue-600 rounded focus:ring-brand-blue-500"
+                      />
+                      <span className="text-sm font-bold text-slate-700">แสดงใน "สินค้าใหม่"</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.isSale}
+                        onChange={(e) => setFormData({ ...formData, isSale: e.target.checked })}
+                        className="w-4 h-4 text-rose-600 rounded focus:ring-rose-500"
+                      />
+                      <span className="text-sm font-bold text-slate-700">แสดงใน "ลดราคาพิเศษ"</span>
+                    </label>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3.5">

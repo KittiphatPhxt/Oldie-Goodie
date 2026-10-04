@@ -145,7 +145,38 @@ export default function HomeBannersClient({ initialBanners }: { initialBanners: 
             <label className="block text-sm font-bold text-slate-700">ชื่อแบนเนอร์ <span className="font-normal text-slate-400">(ไม่บังคับ)</span><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" placeholder="เช่น โปรโมชั่นประจำเดือน" /></label>
             <label className="block text-sm font-bold text-slate-700">ข้อความรอง <span className="font-normal text-slate-400">(ไม่บังคับ)</span><input value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" placeholder="รายละเอียดโปรโมชั่นแบบสั้น" /></label>
             <div><p className="text-sm font-bold text-slate-700">รูปภาพแบนเนอร์</p><div className="mt-1.5 flex flex-col gap-2 sm:flex-row"><input required value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5" placeholder="อัปโหลดรูปภาพหรือวางลิงก์รูปภาพ" /><label className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 hover:bg-slate-50">{uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} อัปโหลด<input type="file" accept="image/*" className="hidden" onChange={uploadImage} disabled={uploading} /></label></div></div>
-            <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-bold text-slate-700">ลิงก์เมื่อคลิก<input value={form.linkUrl} onChange={(e) => setForm({ ...form, linkUrl: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" placeholder="ระบุลิงก์ปลายทาง" /></label><label className="block text-sm font-bold text-slate-700">ลำดับ<input type="number" min="0" value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" /></label></div>
+            <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-bold text-slate-700">ลิงก์เมื่อคลิก<input value={form.linkUrl} onChange={(e) => setForm({ ...form, linkUrl: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" placeholder="ระบุลิงก์ปลายทาง เช่น /coupons" />
+              <select
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setForm({ ...form, linkUrl: e.target.value });
+                  }
+                }}
+                value={form.linkUrl}
+                className="mt-1.5 w-full px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-600 focus:outline-none focus:border-brand-blue-500 cursor-pointer"
+              >
+                <option value="">เลือกเส้นทางลัดครอบคลุมทั้งเว็บ...</option>
+                <optgroup label="🎟️ คูปอง & ส่วนลด">
+                  <option value="/coupons">🎟️ ศูนย์รวมโค้ดส่วนลด (หน้ารับคูปองทั้งหมด)</option>
+                  <option value="/profile/coupons">🎫 คูปองของฉัน (ดูคูปองที่เก็บแล้ว)</option>
+                </optgroup>
+                <optgroup label="🛍️ ช้อปปิ้ง & สินค้า">
+                  <option value="/products">👕 หน้ารวมสินค้าทั้งหมด</option>
+                  <option value="/cart">🛒 หน้าตะกร้าสินค้า</option>
+                  <option value="/checkout">💳 หน้าชำระเงิน (Checkout)</option>
+                </optgroup>
+                <optgroup label="👤 บัญชี & คำสั่งซื้อ">
+                  <option value="/profile">👤 ข้อมูลส่วนตัวลูกค้า</option>
+                  <option value="/profile/purchases">📦 รายการสั่งซื้อของฉัน</option>
+                  <option value="/profile/addresses">📍 สมุดที่อยู่จัดส่ง</option>
+                </optgroup>
+                <optgroup label="ℹ️ หน้าสำคัญอื่นๆ">
+                  <option value="/">🏠 หน้าหลัก</option>
+                  <option value="/help">❓ ศูนย์ช่วยเหลือ / ข้อตกลงการใช้งาน</option>
+                  <option value="/sign-in">🔐 เข้าสู่ระบบ</option>
+                  <option value="/sign-up">✨ สมัครสมาชิกใหม่</option>
+                </optgroup>
+              </select></label><label className="block text-sm font-bold text-slate-700">ลำดับ<input type="number" min="0" value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" /></label></div>
             <label className="flex items-center gap-2 text-sm font-bold text-slate-700"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="w-4 h-4" /> เปิดแสดงบนหน้าแรกทันที</label>
           </div>
           <div className="flex flex-col-reverse gap-2 border-t border-slate-100 p-4 sm:flex-row sm:justify-end sm:gap-3 sm:p-5"><button type="button" onClick={() => setIsOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-center font-bold text-slate-600">ยกเลิก</button><button disabled={saving || uploading} className="rounded-xl bg-sky-500 px-5 py-2.5 text-center font-bold text-white disabled:opacity-60">{saving ? 'กำลังบันทึก...' : 'บันทึกแบนเนอร์'}</button></div>

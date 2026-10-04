@@ -20,6 +20,7 @@ interface Coupon {
   newMembersOnly: boolean;
   isActive: boolean;
   expiresAt: string | null;
+  validDays: number | null;
   createdAt: string;
 }
 
@@ -40,6 +41,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
     minItemQuantity: '' as string | number,
     newMembersOnly: false,
     expiresAt: '',
+    validDays: '' as string | number,
   });
 
   const openAddModal = () => {
@@ -55,6 +57,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
       minItemQuantity: '',
       newMembersOnly: false,
       expiresAt: '',
+      validDays: '',
     });
     setIsModalOpen(true);
   };
@@ -71,11 +74,12 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
         discountValue: formData.discountType === 'FREE_SHIPPING' ? 0 : Number(formData.discountValue || 0),
         minSpend: Number(formData.minSpend || 0),
         maxSpend: formData.maxSpend ? Number(formData.maxSpend) : undefined,
-        maxUses: Number(formData.maxUses || 100),
+        maxUses: Number(formData.maxUses || 0),
         perUserLimit: Number(formData.perUserLimit || 1),
         minItemQuantity: Number(formData.minItemQuantity || 0),
         newMembersOnly: formData.newMembersOnly,
         expiresAt: formData.expiresAt || undefined,
+        validDays: formData.validDays ? Number(formData.validDays) : null,
       });
 
       if (!res.success) {
@@ -200,7 +204,8 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
                       {c.minSpend === 0 ? 'ไม่มีขั้นต่ำ' : `฿${c.minSpend.toLocaleString('th-TH')}`}
                     </td>
                     <td data-label="การใช้งาน" className="p-4 text-slate-600">
-                      {c.usedCount} / {c.maxUses} สิทธิ์
+                      <span className="font-semibold text-slate-800">{c.usedCount} / {c.maxUses === 0 ? 'ไม่จำกัด' : c.maxUses}</span>
+                      <span className="text-slate-400 ml-1">สิทธิ์</span>
                     </td>
                     <td data-label="สถานะ" className="p-4">
                       <button
@@ -343,9 +348,9 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
                   </label>
                   <input
                     type="number"
-                    min={1}
+                    min={0}
                     value={formData.maxUses}
-                    placeholder="เช่น 100 (ปล่อยว่าง = 100 สิทธิ์)"
+                    placeholder="เช่น 100 (0 หรือปล่อยว่าง = ไม่จำกัด)"
                     onChange={(e) => setFormData({ ...formData, maxUses: e.target.value === '' ? '' : Number(e.target.value) })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue-500"
                   />
@@ -367,16 +372,31 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
                 </label>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                  วันหมดอายุ (ไม่ต้องใส่หากไม่มีกำหนด)
-                </label>
-                <input
-                  type="datetime-local"
-                  value={formData.expiresAt}
-                  onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue-500"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    หมดอายุการกดรับคูปอง (ถ้ามี)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={formData.expiresAt}
+                    onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:border-brand-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    อายุการใช้งานหลังกดรับ (วัน)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={formData.validDays}
+                    placeholder="เช่น 7 (ปล่อยว่าง = ไม่จำกัด)"
+                    onChange={(e) => setFormData({ ...formData, validDays: e.target.value === '' ? '' : Number(e.target.value) })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-blue-500"
+                  />
+                </div>
               </div>
 
               <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:static sm:mx-0 sm:mb-0 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4">

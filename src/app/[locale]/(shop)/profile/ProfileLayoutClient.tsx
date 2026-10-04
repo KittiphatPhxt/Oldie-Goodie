@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { User, MapPin, ShieldCheck, ChevronRight } from 'lucide-react';
+import { User, MapPin, ShieldCheck, ChevronRight, Ticket } from 'lucide-react';
 
 type ProfileUser = {
   id: string;
@@ -40,6 +40,7 @@ export default function ProfileLayoutClient({ user, children }: { user: ProfileU
                 <nav className="space-y-1">
                   <ProfileLink href="/profile" label="ข้อมูลส่วนตัว" icon={<User className="h-5 w-5" />} colorClass="bg-blue-50 text-brand-blue-600 group-hover:bg-brand-blue-600" />
                   <ProfileLink href="/profile/addresses" label="ที่อยู่" icon={<MapPin className="h-5 w-5" />} colorClass="bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600" />
+                  <ProfileLink href="/profile/coupons" label="คูปองของฉัน" icon={<Ticket className="h-5 w-5" />} colorClass="bg-amber-50 text-amber-600 group-hover:bg-amber-600" />
                 </nav>
               </div>
             </aside>

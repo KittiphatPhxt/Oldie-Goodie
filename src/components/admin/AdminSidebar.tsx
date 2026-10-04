@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Package, Tags, ShoppingBag, Menu, X, Users, ShieldCheck, User, Store, Ticket, Bell, Megaphone, Images, BookOpenCheck, RotateCcw } from 'lucide-react';
+import { LayoutDashboard, Package, Tags, ShoppingBag, Menu, X, Users, ShieldCheck, User, Store, Ticket, Bell, Megaphone, Images, BookOpenCheck, RotateCcw, Wallet } from 'lucide-react';
 
 export default function AdminSidebar({ user }: { user: any }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,6 +16,7 @@ export default function AdminSidebar({ user }: { user: any }) {
     { name: 'หมวดหมู่สินค้า', href: '/admin/categories', icon: Tags },
     { name: 'คำสั่งซื้อ', href: '/admin/orders', icon: ShoppingBag },
     { name: 'คืนสินค้าและคืนเงิน', href: '/admin/refunds', icon: RotateCcw },
+    { name: 'ยอดเงินรวม', href: '/admin/revenue', icon: Wallet },
     { name: 'ลูกค้า', href: '/admin/customers', icon: Users },
     { name: 'บัญชีและยอดขาย', href: '/admin/reports', icon: BookOpenCheck },
     { name: 'คูปองส่วนลด', href: '/admin/coupons', icon: Ticket },
