@@ -150,6 +150,7 @@ model Payment {
   provider              String    @default("PROMPTPAY")
   status                String    @default("PENDING") // PENDING, COMPLETED, FAILED, REFUND_PENDING, REFUNDED
   transactionId         String?   @unique
+  stripePaymentIntentId String?
   slipUrl               String?
   aiVerificationStatus  String    @default("PENDING") // PENDING, PASSED, REVIEW, FAILED, UNAVAILABLE
   aiVerificationMessage String?

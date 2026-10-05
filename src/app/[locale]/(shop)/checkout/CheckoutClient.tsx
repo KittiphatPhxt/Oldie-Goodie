@@ -13,7 +13,7 @@ import generatePayload from 'promptpay-qr';
 import type { Address } from '@prisma/client';
 import { toast } from 'sonner';
 
-const PROMPTPAY_NUMBER = process.env.NEXT_PUBLIC_PROMPTPAY_NUMBER || '0640297030';
+
 
 interface CartItem {
   id: string;
@@ -53,22 +53,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
   const [isAddingAddress, setIsAddingAddress] = useState(false);
 
   // Payment Data
-  const paymentMethod = 'PROMPTPAY' as const;
-  const [slipFile, setSlipFile] = useState<File | null>(null);
-  const [slipPreview, setSlipPreview] = useState<string | null>(null);
-  const [showSlipSuccessPopup, setShowSlipSuccessPopup] = useState(false);
-  const [successOrderId, setSuccessOrderId] = useState<string | null>(null);
-  const [verificationSummary, setVerificationSummary] = useState('');
-  const [verificationId, setVerificationId] = useState<string | null>(null);
-  const [verifiedSlipUrl, setVerifiedSlipUrl] = useState<string | null>(null);
-  const [checkingSlip, setCheckingSlip] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [popupAmount, setPopupAmount] = useState(0);
-  const [showQr, setShowQr] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(0);
-  const [savingQr, setSavingQr] = useState(false);
-  const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const isQrActive = showQr && timeLeft > 0;
 
   // Coupon State
   const [couponInput, setCouponInput] = useState('');
@@ -102,9 +87,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
       if (res.success && 'coupon' in res) {
         setAppliedCoupon(res.coupon);
         setCouponInput('');
-        setVerificationId(null);
-        setVerifiedSlipUrl(null);
-        setVerificationSummary('');
+        
         setIsVoucherModalOpen(false);
         toast.success(`ใช้โค้ดส่วนลด "${res.coupon.code}" สำเร็จ!`);
       } else {
@@ -168,9 +151,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
       setSlipFile(file);
       setSlipPreview(URL.createObjectURL(file));
       setPaymentError(null);
-      setVerificationId(null);
-      setVerifiedSlipUrl(null);
-      setVerificationSummary('');
+      
     }
   };
 
@@ -764,9 +745,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
                     type="button"
                     onClick={() => {
                       setAppliedCoupon(null);
-                      setVerificationId(null);
-                      setVerifiedSlipUrl(null);
-                      setVerificationSummary('');
+                      
                     }}
                     className="text-emerald-600 hover:text-emerald-800 p-1"
                     title="นำคูปองออก"
