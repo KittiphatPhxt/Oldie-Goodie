@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { createSystemNotification } from './notifications';
+import { stripe } from '@/lib/stripe';
 
 async function checkAdmin() {
   const session = await auth();
@@ -344,3 +345,31 @@ export async function updateUserRole(userId: string, role: string) {
   return updatedUser;
 }
 
+// เช็คสถานะการชำระเงินกับ Stripe โดยตรง
+export async function verifyStripePaymentAction(transactionId: string) {
+  await checkAdmin();
+  try {
+    const session = await stripe.checkout.sessions.retrieve(transactionId);
+    let paymentIntentStatus = 'N/A';
+    let paymentMethodTypes: string[] = [];
+    
+    if (session.payment_intent && typeof session.payment_intent === 'string') {
+      const intent = await stripe.paymentIntents.retrieve(session.payment_intent);
+      paymentIntentStatus = intent.status;
+      paymentMethodTypes = intent.payment_method_types;
+    }
+
+    return {
+      success: true,
+      status: session.payment_status,
+      amountTotal: (session.amount_total || 0) / 100,
+      currency: session.currency,
+      paymentIntentStatus,
+      paymentMethodTypes,
+      customerEmail: session.customer_details?.email || 'N/A'
+    };
+  } catch (error: any) {
+    console.error('Stripe check error:', error);
+    return { success: false, error: error.message || 'ไม่สามารถตรวจสอบข้อมูลกับ Stripe ได้' };
+  }
+}

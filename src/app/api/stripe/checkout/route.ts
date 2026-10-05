@@ -80,6 +80,13 @@ export async function POST(req: NextRequest) {
 
     const totalAmount = Math.max(0, subtotal + shippingFee - discountAmount);
 
+    if (totalAmount < 10) {
+      return NextResponse.json(
+        { error: 'ระบบชำระเงินผ่าน Stripe รองรับยอดขั้นต่ำ 10 บาท กรุณาเพิ่มจำนวนสินค้า' },
+        { status: 400 }
+      );
+    }
+
     // Build Stripe line items
     const lineItems = cartItems.map((item) => ({
       price_data: {
@@ -135,7 +142,7 @@ export async function POST(req: NextRequest) {
 
     // Create Stripe Checkout Session
     const stripeSession = await stripe.checkout.sessions.create({
-      payment_method_types: ['card', 'promptpay'],
+
       line_items: lineItems,
       mode: 'payment',
       ...(discounts.length > 0 ? { discounts } : {}),
@@ -158,7 +165,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ sessionId: stripeSession.id, url: stripeSession.url });
   } catch (error) {
     console.error('Error creating Stripe checkout session:', error);
-    const message = error instanceof Error ? error.message : 'ไม่สามารถสร้างรายการชำระเงินได้';
-    return NextResponse.json({ error: message }, { status: 500 });
+    // แจ้งเตือนภาษาทางการตามที่ผู้ใช้ร้องขอ และซ่อนรายละเอียด error เชิงเทคนิคจากผู้ใช้
+    return NextResponse.json({ error: 'ขออภัยครับ ระบบชำระเงินขัดข้องชั่วคราว ไม่สามารถดำเนินการต่อได้ กรุณาลองใหม่อีกครั้งในภายหลัง หรือติดต่อผู้ดูแลระบบ' }, { status: 500 });
   }
 }

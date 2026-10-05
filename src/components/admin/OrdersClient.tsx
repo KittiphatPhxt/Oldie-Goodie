@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Eye, Clock, Package, Truck, CheckCircle, XCircle, X, Loader2, Trash2 } from 'lucide-react';
 import Image from 'next/image';
-import { updateOrderStatus, updateOrderTracking, verifyOrderPayment, deleteOrder } from '@/app/actions/admin';
+import { updateOrderStatus, updateOrderTracking, verifyOrderPayment, deleteOrder, verifyStripePaymentAction } from '@/app/actions/admin';
 import { toast } from 'sonner';
 
 interface OrderItem {
@@ -83,11 +83,36 @@ export default function OrdersClient({ initialOrders }: { initialOrders: Order[]
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [trackingNo, setTrackingNo] = useState('');
   const [shippingProvider, setShippingProvider] = useState('ไปรษณีย์ไทย (EMS)');
+  const [stripeData, setStripeData] = useState<any>(null);
+  const [checkingStripe, setCheckingStripe] = useState(false);
 
   const handleOpenModal = (order: Order) => {
     setSelectedOrder(order);
     setTrackingNo(order.trackingNo || '');
     setShippingProvider(order.shippingProvider || 'ไปรษณีย์ไทย (EMS)');
+    setStripeData(null);
+  };
+
+  
+  const handleCheckStripe = async () => {
+    if (!selectedOrder?.payment?.transactionId) {
+      toast.error('ไม่พบเลขอ้างอิงธุรกรรม Stripe (Transaction ID)');
+      return;
+    }
+    setCheckingStripe(true);
+    try {
+      const result = await verifyStripePaymentAction(selectedOrder.payment.transactionId);
+      if (result.success) {
+        setStripeData(result);
+        toast.success('ดึงข้อมูลจาก Stripe สำเร็จ');
+      } else {
+        toast.error(result.error);
+      }
+    } catch (error) {
+      toast.error('เกิดข้อผิดพลาดในการตรวจสอบ Stripe');
+    } finally {
+      setCheckingStripe(false);
+    }
   };
 
   const handleSaveTracking = async () => {

@@ -4,12 +4,12 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from '@/i18n/routing';
 import Image from 'next/image';
 import { ArrowLeft, Loader2, UploadCloud, MapPin, CreditCard, ChevronRight, CheckCircle2, FileImage, Ticket, XCircle, Plus, X, AlertTriangle, Download, ExternalLink } from 'lucide-react';
-import { QRCodeCanvas } from 'qrcode.react';
-import { createOrder, verifyPaymentSlip } from '@/app/actions/checkout';
-import { uploadSlipImage } from '@/app/actions/upload';
+
+
+
 import { validateCoupon, getMyCoupons } from '@/app/actions/coupons';
 import { addAddress } from '@/app/actions/address';
-import generatePayload from 'promptpay-qr';
+
 import type { Address } from '@prisma/client';
 import { toast } from 'sonner';
 
@@ -169,61 +169,7 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   };
 
-  const handleVerifySlip = async () => {
-    if (!slipFile) {
-      setPaymentError('กรุณาแนบหลักฐานการชำระเงินก่อนยืนยันคำสั่งซื้อ');
-      return;
-    }
-
-    setCheckingSlip(true);
-    setPaymentError(null);
-    try {
-      let slipUrl = verifiedSlipUrl;
-      if (!slipUrl) {
-        const formData = new FormData();
-        formData.append('image', slipFile);
-        const uploadRes = await uploadSlipImage(formData);
-        if (!uploadRes.success) throw new Error(uploadRes.error);
-        slipUrl = uploadRes.url as string;
-        setVerifiedSlipUrl(slipUrl);
-      }
-
-      const res = await verifyPaymentSlip({
-        slipUrl,
-        couponCode: appliedCoupon?.code,
-      });
-
-      if (res.success && res.verificationId && res.message) {
-        setVerificationId(res.verificationId);
-        setVerificationSummary(res.message);
-        toast.success('หลักฐานการชำระเงินผ่านการตรวจสอบเบื้องต้นแล้ว');
-      } else {
-        throw new Error(res.error);
-      }
-    } catch (err: unknown) {
-      const message = err instanceof Error
-        ? err.message
-        : 'ไม่สามารถตรวจสอบหลักฐานการชำระเงินได้ กรุณาลองใหม่อีกครั้ง';
-      setVerificationId(null);
-      setVerificationSummary('');
-      setPaymentError(message);
-      toast.error('หลักฐานการชำระเงินยังไม่ผ่านการตรวจสอบ');
-      window.requestAnimationFrame(() => {
-        document.getElementById('payment-verification-error')?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      });
-    } finally {
-      setCheckingSlip(false);
-    }
-  };
-
   const handleSubmitOrder = async () => {
-    if (!verificationId) {
-      setPaymentError('กรุณากดยืนยันสลิปและรอให้ระบบตรวจสอบผ่านก่อนยืนยันคำสั่งซื้อ');
-      return;
-    }
     if (!selectedAddressId) {
       alert('กรุณาเลือกที่อยู่จัดส่ง');
       return;
@@ -232,32 +178,38 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
     setLoading(true);
     setPaymentError(null);
     try {
-      setPopupAmount(finalTotal);
-      const res = await createOrder({
-        addressId: selectedAddressId,
-        verificationId,
-        couponCode: appliedCoupon?.code,
+      const res = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          addressId: selectedAddressId,
+          couponCode: appliedCoupon?.code || undefined,
+        }),
       });
 
-      if (res.success) {
-        setSuccessOrderId(res.orderId || null);
-        setVerificationSummary(res.aiVerificationMessage || 'หลักฐานการชำระเงินผ่านการตรวจสอบเบื้องต้นแล้ว');
-        setShowSlipSuccessPopup(true);
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'เกิดข้อผิดพลาดในการสร้างรายการชำระเงิน');
+      }
+
+      if (data.url) {
+        window.location.href = data.url;
       } else {
-        throw new Error(res.error);
+        throw new Error('ไม่พบ URL สำหรับชำระเงิน');
       }
     } catch (err: unknown) {
-      const message = err instanceof Error
-        ? err.message
-        : 'ไม่สามารถยืนยันคำสั่งซื้อได้ กรุณาลองใหม่อีกครั้ง';
+      const message = err instanceof Error ? err.message : 'ไม่สามารถดำเนินการชำระเงินได้';
       setPaymentError(message);
-      toast.error('ไม่สามารถยืนยันคำสั่งซื้อได้');
+      toast.error(message);
     } finally {
       setLoading(false);
     }
   };
 
-  if (cartItems.length === 0 && !successOrderId) {
+  if (cartItems.length === 0) {
     return (
       <div className="text-center py-24">
         <h2 className="text-2xl font-bold mb-4">ตะกร้าสินค้าของท่านว่างอยู่</h2>
@@ -376,178 +328,25 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
             </div>
 
             <div className="rounded-xl border border-sky-200 bg-sky-50 p-4">
-              <div className="font-bold text-slate-800">ชำระเงินด้วยพร้อมเพย์คิวอาร์</div>
-              <div className="mt-1 text-sm text-slate-600">สแกนคิวอาร์โค้ดตามยอดคำสั่งซื้อ แล้วแนบสลิปเพื่อให้ระบบช่วยตรวจสอบ</div>
+              <div className="font-bold text-slate-800">ชำระเงินผ่าน Stripe</div>
+              <div className="mt-1 text-sm text-slate-600">กดยืนยันคำสั่งซื้อเพื่อเข้าสู่ระบบชำระเงินที่ปลอดภัย รองรับบัตรเครดิต, พร้อมเพย์ และช่องทางอื่นๆ</div>
             </div>
-
-            {/* Payment Details */}
-            {paymentMethod && (
-              <>
-                <div className="flex min-w-0 flex-col items-center space-y-4 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 px-2 py-4 text-center sm:p-6">
-                  <>
-                      {!isQrActive ? (
-                        <div className="w-full p-4 text-center sm:p-8">
-                          <p className="text-slate-600 mb-6 text-sm font-medium">
-                            คลิกปุ่มด้านล่างเพื่อสร้างคิวอาร์โค้ดชำระเงิน<br/>
-                            <span className="text-xs text-slate-400 mt-1 block">(ระบบจะให้เวลาทำรายการ 5 นาที)</span>
-                          </p>
-                          <button 
-                            type="button" 
-                            onClick={handleGenerateQr}
-                            className="bg-[#113566] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#1a4a8c] transition shadow-md"
-                          >
-                            สร้างคิวอาร์โค้ดชำระเงิน
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="w-full flex flex-col items-center relative">
-                          {/* Timer Absolute */}
-                          <div className="absolute top-0 right-0 text-rose-500 font-mono font-bold text-sm bg-rose-50 px-2 py-1 rounded-md border border-rose-100 z-10">
-                            {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
-                          </div>
-
-                          <div className="mx-auto flex w-full max-w-[324px] flex-col items-center border border-slate-200 bg-white px-4 pb-6 pt-7 shadow-[0_10px_30px_rgba(15,23,42,0.08)] sm:px-9 sm:pb-8">
-                            <div className="flex h-[60px] w-full max-w-[250px] items-center justify-center overflow-hidden bg-[#113e68]">
-                              <Image 
-                                src="/images/icons/thaiqrcode.png" 
-                                alt="คิวอาร์โค้ดสำหรับชำระเงิน"
-                                width={250} 
-                                height={60} 
-                                className="h-full w-full object-contain" 
-                              />
-                            </div>
-
-                            <div className="mb-4 mt-3 flex h-[62px] w-full max-w-[180px] items-center justify-center overflow-hidden bg-white">
-                              <Image 
-                                src="/images/icons/PromptPay-logo.png" 
-                                alt="ตราสัญลักษณ์พร้อมเพย์"
-                                width={180} 
-                                height={62} 
-                                className="h-full w-full object-contain scale-[1.45]"
-                              />
-                            </div>
-
-                            <div className="relative flex aspect-square w-full max-w-[220px] items-center justify-center">
-                              {qrPayload ? (
-                                <QRCodeCanvas
-                                  ref={qrCanvasRef}
-                                  value={qrPayload} 
-                                  size={440}
-                                  marginSize={4}
-                                  bgColor="#ffffff"
-                                  fgColor="#000000"
-                                  className="block max-w-full"
-                                  style={{ width: '100%', height: 'auto' }}
-                                />
-                              ) : (
-                                <div className="flex h-full w-full animate-pulse items-center justify-center bg-slate-100">กำลังโหลด...</div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Details below graphic */}
-                          <div className="mt-2 w-full px-1 pt-4 text-center sm:px-6">
-                            <p className="font-bold text-3xl mb-1 tracking-tight text-slate-800">฿{finalTotal.toLocaleString()}</p>
-                            <button
-                              type="button"
-                              onClick={handleSaveQrCode}
-                              disabled={savingQr}
-                              className="mx-auto mt-3 inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-3 text-sm font-bold text-sky-700 shadow-sm transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {savingQr ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                              {savingQr ? 'กำลังบันทึกรูปภาพ...' : 'บันทึกรูปคิวอาร์โค้ด'}
-                            </button>
-                            <p className="mt-2 text-xs text-slate-500">รูปคิวอาร์โค้ดนี้ใช้สำหรับยอดชำระปัจจุบันเท่านั้น</p>
-                          </div>
-                        </div>
-                      )}
-                  </>
+            {paymentError && (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left shadow-sm"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 rounded-full bg-rose-100 p-2 text-rose-600">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-rose-800">ไม่สามารถดำเนินการได้</p>
+                    <p className="mt-1 text-sm leading-relaxed text-rose-700">{paymentError}</p>
+                  </div>
                 </div>
-
-                {/* Upload Slip */}
-                <div className="border-t border-slate-100 pt-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <label className="font-bold text-slate-800 text-base">แนบหลักฐานการโอนเงิน <span className="text-red-500">*</span></label>
-                  </div>
-                  
-                  <div className="group relative">
-                    <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handleSlipChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                    
-                    <div className={`flex min-h-28 w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition-all duration-200
-                      ${slipPreview ? 'border-brand-blue-300 bg-brand-blue-50/50 p-2' : 'border-slate-200 bg-slate-50 p-4 hover:border-brand-blue-300 hover:bg-brand-blue-50/30'}
-                    `}>
-                      
-                      {slipFile ? (
-                        <div className="relative flex w-full items-center gap-3 rounded-lg bg-white px-4 py-3 shadow-sm transition-all group-hover:shadow-md">
-                          <div className="rounded-lg bg-sky-50 p-2 text-brand-blue-600">
-                            <FileImage className="h-6 w-6" />
-                          </div>
-                          <div className="min-w-0 text-left">
-                            <span className="block truncate text-sm font-bold text-slate-800">{slipFile.name}</span>
-                            <span className="mt-0.5 block text-xs text-brand-blue-600 underline">แตะเพื่อเปลี่ยนไฟล์</span>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="pointer-events-none flex flex-col items-center text-slate-500">
-                          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-blue-500 shadow-sm transition-transform group-hover:scale-105 group-hover:text-brand-blue-600">
-                            <UploadCloud className="h-5 w-5" />
-                          </div>
-                          <span className="text-sm font-bold text-slate-700 transition-colors group-hover:text-brand-blue-700">แตะเพื่อเลือกไฟล์สลิป</span>
-                          <span className="mt-1 text-center text-xs font-medium">JPG, PNG หรือ WEBP ไม่เกิน 4 เมกะไบต์</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleVerifySlip}
-                    disabled={!slipFile || checkingSlip || Boolean(verificationId)}
-                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-600 bg-sky-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {checkingSlip ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : verificationId ? (
-                      <CheckCircle2 className="h-4 w-4" />
-                    ) : (
-                      <FileImage className="h-4 w-4" />
-                    )}
-                    {checkingSlip
-                      ? 'กำลังตรวจสอบหลักฐานการชำระเงิน...'
-                      : verificationId
-                        ? 'หลักฐานผ่านการตรวจสอบแล้ว'
-                        : 'ยืนยันสลิปและตรวจสอบ'}
-                  </button>
-                </div>
-                {verificationId && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-left" role="status">
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-                      <div>
-                        <p className="text-sm font-bold text-emerald-800">ตรวจสอบหลักฐานเรียบร้อยแล้ว</p>
-                        <p className="mt-1 text-xs leading-relaxed text-emerald-700">{verificationSummary}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {paymentError && (
-                  <div
-                    id="payment-verification-error"
-                    role="alert"
-                    aria-live="assertive"
-                    className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left shadow-sm"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 rounded-full bg-rose-100 p-2 text-rose-600">
-                        <AlertTriangle className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-bold text-rose-800">ไม่สามารถยืนยันการชำระเงินได้</p>
-                        <p className="mt-1 text-sm leading-relaxed text-rose-700">{paymentError}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </>
+              </div>
             )}
           </div>
         )}
@@ -697,56 +496,21 @@ export default function CheckoutClient({ cartItems, totalAmount, initialAddresse
 
           {step === 2 && (
             <div className="pt-4 mt-2">
-              <button 
+              <button
                 onClick={handleSubmitOrder}
-                disabled={loading || !verificationId || checkingSlip}
+                disabled={loading}
                 className="w-full bg-brand-blue-600 text-white py-4 rounded-xl font-bold hover:bg-brand-blue-700 transition disabled:opacity-50 flex justify-center items-center gap-2 shadow-md hover:shadow-lg focus:ring-4 focus:ring-brand-blue-500/20 text-lg"
               >
                 {loading && <Loader2 className="w-5 h-5 animate-spin" />}
                 {loading
-                  ? 'กำลังยืนยันคำสั่งซื้อ...'
-                  : verificationId
-                    ? 'ยืนยันคำสั่งซื้อ'
-                    : 'กรุณาตรวจสอบสลิปก่อน'}
+                  ? 'กำลังเชื่อมต่อระบบชำระเงิน...'
+                  : 'ชำระเงินด้วย Stripe'}
               </button>
-              {!verificationId && (
-                <p className="mt-3 text-center text-xs font-medium text-slate-500">
-                  กรุณาแนบสลิปและกดปุ่ม “ยืนยันสลิปและตรวจสอบ”
-                </p>
-              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Slip Success Popup */}
-      {showSlipSuccessPopup && (
-        <div className="fixed inset-0 z-[200] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-8 shadow-2xl flex flex-col items-center text-center animate-in zoom-in-95 duration-300">
-            <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mb-5 border border-emerald-100 shadow-sm">
-              <CheckCircle2 className="w-10 h-10 text-emerald-500" />
-            </div>
-            <h3 className="text-2xl font-extrabold text-slate-800 mb-2">ชำระเงินสำเร็จ!</h3>
-            <div className="bg-slate-50 w-full rounded-2xl py-4 my-4 border border-slate-100">
-              <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">ยอดชำระเงิน</p>
-              <p className="text-3xl font-extrabold text-brand-blue-600">฿{popupAmount.toLocaleString()}</p>
-            </div>
-            <p className="text-sm text-slate-500 mb-6 px-2 leading-relaxed">
-              คำสั่งซื้อของท่านได้รับการบันทึกเรียบร้อยแล้ว            </p>
-            <button 
-              onClick={() => {
-                setShowSlipSuccessPopup(false);
-                if (successOrderId) {
-                  router.push(`/checkout/success?orderId=${successOrderId}`);
-                }
-              }}
-              className="w-full py-3.5 bg-brand-blue-600 text-white rounded-xl font-bold hover:bg-brand-blue-700 hover:shadow-lg transition-all focus:ring-4 focus:ring-brand-blue-500/20"
-            >
-              ตกลง
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Add Address Modal */}
       {isAddModalOpen && (
